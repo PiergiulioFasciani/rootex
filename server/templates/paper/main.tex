@@ -1,0 +1,31 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{natbib}
+\usepackage{hyperref}
+
+\newtheorem{proposition}{Proposition}
+
+\title{A Collaborative Paper}
+\author{First Author \and Second Author}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A short summary of the paper. Edit together in real time and press
+\emph{Recompile} (or \texttt{Ctrl+S}) to update the PDF.
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/model}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

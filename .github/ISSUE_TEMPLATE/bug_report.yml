@@ -1,0 +1,39 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a project made from the paper template
+        2. ...
+  - type: input
+    id: version
+    attributes:
+      label: RooTeX version
+      description: Shown under your account menu → "About RooTeX & source code".
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How do you run RooTeX?
+      options: [Without Docker (npm start), Docker Compose, Docker with the compile sandbox, Other]
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: e.g. Firefox 140 on macOS 15
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log or browser console output
+      description: Remove anything private first.
+      render: text
