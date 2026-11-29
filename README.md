@@ -1,0 +1,207 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="client/brand/rootex-logo-dark.svg">
+    <img src="client/brand/rootex-logo-light.svg" alt="RooTeX" height="110">
+  </picture>
+</p>
+
+<p align="center"><code>\underbrace{\text{RooTeX}}_{\text{open roots}}</code></p>
+
+<p align="center">
+  <a href="https://github.com/OWNER/REPO/actions/workflows/ci.yml"><img src="https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-0e6b57" alt="License: AGPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/node-%E2%89%A522.5-0e6b57" alt="Node 22.5 or later">
+</p>
+
+# RooTeX
+
+**A self-hosted, real-time collaborative LaTeX editor.** Write papers, theses and notes together, the way you would on Overleaf, but on a server you control. Everything is free software, including the kind of features Overleaf keeps for its paid server edition (a compile sandbox, an admin panel, and on the roadmap: comments, track changes and Git).
+
+![The RooTeX workspace: file tree and outline, the LaTeX source with a collaborator's cursor, and the PDF preview](docs/screenshots/workspace-light.png)
+
+- **Live co-editing:** several people type in the same file at once and see each other's cursors. It's built on [Yjs](https://yjs.dev), a CRDT, so edits never overwrite each other and work resumes cleanly after a dropped connection.
+- **Accounts and per-project permissions:** you have one account and can join many projects, each with its own role (owner, editor, reviewer or viewer). People join through email invitations or revocable share links.
+- **Compilation on the server** with latexmk and TeX Live. It supports pdfLaTeX, XeLaTeX and LuaLaTeX, runs BibTeX/Biber automatically, enforces a timeout, and keeps shell-escape off. Compiles can optionally run in a throwaway, network-less container.
+- **PDF preview** next to the source, which keeps your scroll position when it recompiles. A clickable **issues list** jumps to the right file and line.
+- **Editor comforts:** LaTeX highlighting; autocompletion for commands, environments, `\ref{}` labels, `\cite{}` keys and file names; a Word-style formatting toolbar; Ctrl+S to compile; optional auto-compile.
+- **Multi-file projects** with folders, drag-and-drop uploads, images, `.bib` files, a "main document" setting, zip import/export, and project copies.
+- **Version history:** automatic snapshots whenever editing pauses, named versions, a side-by-side "what changed" view, and one-click restore of the whole project or a single file (the state before a restore is always kept).
+- **SyncTeX:** "Find in PDF" highlights the current line in the PDF; double-click the PDF to jump back to the source. After each compile the PDF scrolls to where you are typing.
+- **Know where you are:** a live outline of the whole document (following `\input`), the current section shown next to the file name, section headings drawn as dividers in the editor, and a rail marking the section you're in. Sections and environments can be folded.
+- **Readable source:** "Tidy up" (Shift+Alt+F) re-indents environments, aligns table columns and normalises blank lines; new lines are auto-indented as you type. "Split sections into files" moves each section into its own file with `\input`.
+- **Spelling** in English (US and UK), Italian, French, German and Spanish, checked in your browser with Hunspell, so text never leaves your machine. Only prose is checked (never commands, maths, labels, citation keys or the preamble). Right-click an underlined word (or press Ctrl+.) for suggestions, "Add to my dictionary" (saved to your account, on every device) or "Ignore". The language is detected from `babel`/`polyglossia` or set per project.
+- **Grammar and style** with [LanguageTool](https://languagetool.org): blue underlines for grammar, dotted amber for style, with one-click fixes. LaTeX is handed over as markup with a stand-in for what it prints (maths reads as "X", `\cite` as "[1]"), so the checker sees sentences as a reader does. The server admin chooses off, the public LanguageTool service, or a private LanguageTool server.
+- **Word count** that follows `\input`/`\include` and counts the way markers do: a status-bar total with an optional limit, and a full report with the breakdown by section (own text, including subsections, running from–to), by type of text (body, abstract, footnotes, captions, table cells…), words vs numbers vs formulas, tables and figures, and every counted piece of text for auditing. You choose what counts (e.g. "body text only"); exports to CSV, JSON and a printable report with file fingerprints. It is a faithful port of the `latexwc` command-line tool and gives identical numbers.
+- **Project chat**, a list of who's online, and which file each person has open.
+- **Server administration:** choose who can sign up (invitation-only, specific email domains, or open), manage users, and set up grammar checking.
+
+### Screenshots
+
+| | |
+|:-:|:-:|
+| ![Dark mode, with the outline showing the current section](docs/screenshots/workspace-dark.png) | ![Visual table editor](docs/screenshots/table-editor.png) |
+| Dark mode; the outline follows `\input` and shows where you are | Visual table editor: rows, columns, lines and styles, edited as rich text |
+| ![Grammar suggestion with a one-click fix, and a misspelled word underlined](docs/screenshots/proofreading.png) | ![Version history comparing a named version with the one before](docs/screenshots/history.png) |
+| Spelling and grammar, with one-click fixes | Version history: named versions, what changed, restore |
+| ![Word count by section with a limit](docs/screenshots/word-count.png) | ![Project list](docs/screenshots/dashboard.png) |
+| Word count by section, with a limit and running totals | One account, many projects, a role in each |
+
+---
+
+## Quick start
+
+### With Docker (recommended: includes TeX Live)
+
+```bash
+git clone https://github.com/OWNER/REPO.git rootex && cd rootex
+mkdir -p data               # on Linux also: sudo chown 1000:1000 data
+docker compose up -d        # first build downloads TeX Live (~2 GB), be patient
+```
+
+Open <http://localhost:3000>. **The first account you create becomes the administrator.**
+
+To install *all* of TeX Live (~5 GB), build with `docker compose build --build-arg TEXLIVE=texlive-full`.
+
+### Without Docker
+
+You need Node.js 22.5 or later, and a TeX distribution that provides `latexmk` (TeX Live or MacTeX).
+
+```bash
+git clone https://github.com/OWNER/REPO.git rootex && cd rootex
+npm install
+npm run build      # bundles the browser client into ./public
+npm start          # http://localhost:3000
+```
+
+Run the test suite with `npm test`. It boots a real server and checks accounts, permissions, live sync, compilation, history, SyncTeX and the word counter.
+
+For a step-by-step guide to running RooTeX on your own computer and inviting people from outside your network, see **[docs/self-hosting.md](docs/self-hosting.md)**.
+
+---
+
+## Collaborating with others
+
+RooTeX runs on one machine, and everyone else connects to it with a browser.
+
+| Situation | What to do |
+|---|---|
+| Same Wi-Fi or office network | Share `http://<your-computer's-IP>:3000`. |
+| Collaborators elsewhere, quickly | Run a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) (`cloudflared tunnel --url http://localhost:3000`) and share the `https://…trycloudflare.com` address it prints. No router or DNS settings needed. |
+| Collaborators elsewhere, privately | Install [Tailscale](https://tailscale.com) on each machine and share the Tailscale address. Nothing is exposed to the internet. |
+| A permanent server | Put RooTeX behind a reverse proxy with HTTPS (see below), and set `SECURE_COOKIES=true`. |
+
+Example [Caddy](https://caddyserver.com) configuration, which gets an automatic HTTPS certificate:
+
+```
+latex.example.org {
+    reverse_proxy localhost:3000
+}
+```
+
+nginx works too. Remember to forward WebSocket upgrades (`proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`).
+
+### Roles
+
+| Role | Read & download | Compile | Chat | Edit files | Manage sharing |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Viewer | ✓ | ✓ | ✓ | | |
+| Reviewer | ✓ | ✓ | ✓ | *(comments and suggestions: planned)* | |
+| Editor | ✓ | ✓ | ✓ | ✓ | |
+| Owner | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+Roles are enforced **on the server**, including on the live-editing connection: a viewer's keystrokes are discarded there, not just hidden in the browser. If you change someone's role or remove them, the change applies immediately to their open session.
+
+---
+
+## Configuration
+
+All settings are environment variables.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | Where to listen |
+| `DATA_DIR` | `./data` | Database, project files, build cache |
+| `SECURE_COOKIES` | `false` | Set to `true` when served over HTTPS |
+| `SESSION_DAYS` | `30` | How long a sign-in lasts |
+| `COMPILE_TIMEOUT` | `90` | Seconds before a compile is stopped |
+| `COMPILE_SANDBOX` | `none` | `none` runs latexmk directly; `docker` runs each compile in its own container |
+| `COMPILE_IMAGE` | `rootex:latest` | Image used for sandboxed compiles (the image built by the compose file) |
+| `HOST_DATA_DIR` | | Host path of `DATA_DIR`, needed when RooTeX itself runs in Docker with `COMPILE_SANDBOX=docker` |
+| `COMPILE_MEMORY` / `COMPILE_CPUS` | `1g` / `1` | Limits for each sandboxed compile |
+| `MAX_UPLOAD_MB` | `50` | Largest single upload |
+| `SOURCE_URL` | this repository | Link shown under "About RooTeX". The AGPL asks that people using your server can get its source: if you run a modified version, point this at your code. |
+| `LANGUAGETOOL_URL` | | Default LanguageTool server for grammar checking (e.g. `http://localhost:8081`). The setting under **Server administration** overrides it. |
+
+The sign-up policy (invitation-only, email domains, or open) and grammar checking are set in the app under **Server administration**.
+
+### Grammar checking (LanguageTool)
+
+Spelling works out of the box. Grammar needs a LanguageTool server; pick one under **Server administration → Grammar and style checking**:
+
+- **Public LanguageTool service:** no setup, but paragraphs are sent to languagetool.org and the free tier allows about 20 checks a minute for the whole RooTeX server. Fine to try; not for confidential drafts.
+- **Your own server** (private, unlimited, about 1 GB of memory):
+  ```bash
+  brew install languagetool            # macOS
+  languagetool-server --port 8081 --allow-origin
+  # or: docker run -d -p 8081:8010 erikvl87/languagetool
+  ```
+  Then choose "My own LanguageTool server", enter `http://localhost:8081`, and press **Save and test**.
+
+---
+
+## Security model, and what to know
+
+- **Passwords** are hashed with scrypt. Sessions are random tokens, stored hashed, in `HttpOnly`, `SameSite=Lax` cookies. Every state-changing request needs a custom header, and WebSocket upgrades check the request's origin.
+- **Compilation without the sandbox** (the default) restricts TeX: `openin_any=p` and `openout_any=p` confine reads and writes to the project, and shell-escape is off. That is fine for a group that trusts each other. **If strangers can sign up, use the Docker sandbox** (`docker-compose.sandbox.yml`). Each compile then runs in a fresh container with no network, dropped capabilities and CPU, memory and process limits.
+- **Email addresses are not verified yet.** On an invitation-only server, someone who knows an invited address could register with it before the real person does. Keep sign-up on invitation-only or domain mode, and only invite people you know, until email verification lands (phase 2).
+- **Reporting vulnerabilities:** see [SECURITY.md](SECURITY.md).
+- **Backups:** everything lives in `DATA_DIR`. Copy that folder (with RooTeX stopped, or use `sqlite3 rootex.db ".backup ..."` for the database).
+
+---
+
+## How it's built
+
+```
+server/
+  index.js      HTTP + WebSocket entry point, upgrade authentication
+  auth.js       accounts, sessions, sign-up policy, invitation claiming
+  projects.js   projects, members, invites, share links, files, compile, zip, chat history
+  collab.js     Yjs rooms: sync, awareness (cursors), persistence of text + CRDT state
+  events.js     per-project channel: presence, chat, tree/compile/role notifications
+  compile.js    latexmk runner (local or Docker sandbox) and TeX log parser
+  storage.js    on-disk layout and path safety
+  db.js         SQLite (node:sqlite) schema and migrations
+  history.js    snapshots and restore;  synctex.js  PDF ↔ source;  outline.js  document outline
+  wordcount.js  the latexwc word-count engine (JS port, tested against the Python original)
+  writing.js    word-count API, personal dictionary, document language, LanguageTool proxy
+client/src/
+  editor/       CodeMirror 6 editor, file tree, pdf.js viewer, toolbar, completions, share dialog
+  pages/        sign-in, dashboard, admin, join-by-link
+```
+
+**Data on disk:** each project has a `files/` folder holding plain files (what gets compiled and zipped), a `ydocs/` folder with the CRDT state, a `build/` folder for latexmk, and an `output/` folder for the last PDF and log. Because sources are plain files, you can back them up, inspect them or migrate them without RooTeX.
+
+**Stack:** Node 22, Express 5, `ws`, Yjs, SQLite via `node:sqlite`, CodeMirror 6, pdf.js and esbuild. No front-end framework: the client is plain JavaScript modules, which keeps the barrier for contributors low.
+
+---
+
+## Roadmap
+
+RooTeX 0.1 covers writing together, compiling, history, proofreading and word counts. Next, roughly in this order:
+
+1. **Review:** comments on a passage (the reviewer role), then suggested edits with accept/reject.
+2. **Find everywhere:** search and replace across all files of a project.
+3. **Accounts:** email verification, password reset and invitation emails (SMTP settings).
+4. **Easier for Word users:** a visual editing mode over the same LaTeX, pasting images straight into the text, plain-language explanations of LaTeX errors, equation previews, and a template gallery.
+5. **Bridges:** DOCX import and export (via Pandoc), DOI lookup and Zotero, Git sync (RooTeX as a Git remote, and pushing to GitHub/GitLab/Codeberg), @mentions and notifications.
+6. **Bigger installations:** university single sign-on (OIDC/SAML), storage quotas, and running across several machines.
+
+Every integration is configured by whoever runs the server; RooTeX never depends on a central service. Ideas and help are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## License
+
+RooTeX is free software: you can redistribute it and/or modify it under the terms of the **GNU Affero General Public License** as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+In short: you can use RooTeX for anything, including running it for your university or company. If you modify it and let other people use your modified version over a network, you must offer them its source code too (set `SOURCE_URL` to point at it). Third-party components keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

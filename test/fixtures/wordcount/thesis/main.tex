@@ -1,0 +1,139 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,booktabs,longtable,threeparttable,subcaption,listings,hyperref}
+\newtheorem{proposition}{Proposition}
+\newtheorem{hyp}{Hypothesis}
+\newcommand{\ie}{i.e.\ }
+\title{Credibility and the Cost of Disinflation\thanks{We thank the seminar audience.}}
+\author{Margherita Rossi\thanks{Example University.} \and Ada Lovelace}
+\date{\today}
+% A comment that should never be counted at all
+\begin{document}
+\maketitle
+\begin{abstract}
+We study how central bank credibility shaped the 2021--23 disinflation. Using data from 43,100 firms,
+we find that credible banks disinflated at lower cost, e.g.\ with smaller output losses.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Inflation rose sharply after 2021.\footnote{See \citet{blanchard2023} for an overview, p.~12.}
+The caf\'e owners in Milan and the stra\ss e vendors in Berlin alike felt the squeeze --- prices rose
+by 3.14\% on average, while R\&D spending fell. We write \LaTeX{} and use \verb|code_here| inline.
+Section~\ref{sec:data} describes the data; $\pi_t = \beta \mathbb{E}_t \pi_{t+1}$ is the curve,
+where $\text{output gap}$ enters with a lag. See \url{https://example.org/a%20b} and \href{https://x.y}{this page}.
+
+\begin{itemize}
+  \item First, credibility matters.
+  \item[(b)] Second, supply shocks dominate early.
+\end{itemize}
+\begin{enumerate}
+  \item One enumerated point.
+\end{enumerate}
+
+\begin{quote}
+Inflation is always and everywhere a monetary phenomenon.
+\end{quote}
+
+\begin{proposition}[Main result]
+Credible central banks face a flatter sacrifice ratio.
+\end{proposition}
+\begin{proof}
+Immediate from the model.
+\end{proof}
+\begin{hyp}
+Expectations are anchored.
+\end{hyp}
+
+\subsection{Contribution}
+We contribute in two ways.
+\paragraph{A paragraph heading} with some text after it.
+\subsection*{An unnumbered note}
+Unnumbered text here.
+\iffalse
+This text is switched off and never counted.
+\fi
+
+\input{chapters/data}
+
+\section{Model}
+\begin{equation}
+  y_t = \alpha + \beta x_t + \varepsilon_t \label{eq:main}
+\end{equation}
+\begin{align}
+  a &= b \\
+  \intertext{and therefore}
+  c &= d
+\end{align}
+$$ z = \ensuremath{w} $$
+\[ q = r \]
+The coefficient \ensuremath{\beta} is key. $$x$$
+
+\begin{table}[ht]
+  \centering
+  \begin{threeparttable}
+  \caption{Summary statistics for the \emph{full} sample}\label{tab:summary}
+  \begin{tabular}{lrr}
+    \toprule
+    Variable & Mean & Std.\ dev. \\
+    Second header row & (1) & (2) \\
+    \midrule
+    GDP growth & 2.1 & 0.8 \\
+    \multicolumn{2}{l}{Inflation rate} & 1.2 \\
+    \makecell{Two line\\cell} & 1,000 & 3 \\
+    \bottomrule
+  \end{tabular}
+  \begin{tablenotes}
+    \item Note: data are quarterly.\footnote{A footnote in a table.}
+  \end{tablenotes}
+  \end{threeparttable}
+\end{table}
+
+\begin{longtable}{ll}
+  \caption{A long table}\label{tab:long}\\
+  \toprule
+  Country & Rate \\
+  \midrule
+  \endfirsthead
+  Country & Rate \\
+  \midrule
+  \endhead
+  Italy & 5.9 \\
+  Germany & 6.1 \\
+  \bottomrule
+\end{longtable}
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}{0.45\textwidth}
+    \includegraphics[width=\linewidth]{a.png}
+    \caption{Left panel}
+  \end{subfigure}
+  \begin{subfigure}{0.45\textwidth}
+    \includegraphics[width=\linewidth]{b.png}
+    \caption{Right panel}
+  \end{subfigure}
+  \caption{Inflation and credibility across countries}\label{fig:main}
+\end{figure}
+
+\begin{lstlisting}[language=Python]
+print("hello world from code")
+\end{lstlisting}
+\begin{verbatim}
+verbatim words are code
+\end{verbatim}
+
+\section*{Acknowledgements}
+Thanks to everyone.
+
+\appendix
+\section{Proofs}
+Proof details in the appendix.
+\subsection{Lemma one}
+More appendix text.
+\section{Data sources}
+Sources listed.
+
+\begin{thebibliography}{9}
+\bibitem{blanchard2023} O. Blanchard. \emph{Inflation}. 2023.
+\end{thebibliography}
+\end{document}
+Text after the end of the document is ignored.

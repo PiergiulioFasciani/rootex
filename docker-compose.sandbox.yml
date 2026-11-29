@@ -1,0 +1,22 @@
+# Run every compile in its own locked-down container (no network, capped CPU/RAM).
+# Recommended as soon as people you don't fully trust have accounts.
+#
+#   DOCKER_GID=$(stat -c %g /var/run/docker.sock) \
+#     docker compose -f docker-compose.yml -f docker-compose.sandbox.yml up -d
+#
+# Note: access to the Docker socket is powerful. RooTeX only uses it to start
+# `rootex:latest` compile containers, but treat the RooTeX host accordingly.
+services:
+  rootex:
+    volumes:
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-999}"
+    environment:
+      COMPILE_SANDBOX: docker
+      COMPILE_IMAGE: rootex:latest
+      # The Docker daemon mounts build folders by *host* path:
+      HOST_DATA_DIR: ${PWD}/data
+      COMPILE_MEMORY: 1g
+      COMPILE_CPUS: "1"

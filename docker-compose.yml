@@ -1,0 +1,14 @@
+# Quick start:   docker compose up -d   →   open http://localhost:3000
+services:
+  rootex:
+    build: .
+    image: rootex:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data
+    environment:
+      # Set to "true" once you serve RooTeX over HTTPS (e.g. behind Caddy or nginx).
+      SECURE_COOKIES: "false"
+      COMPILE_TIMEOUT: "90"

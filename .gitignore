@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+public/
+
+# Runtime data (database, projects, uploads)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Local configuration
+.env
+.env.*
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
