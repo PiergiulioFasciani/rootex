@@ -111,6 +111,30 @@ const migrations = [
   );
   CREATE INDEX tokens_user ON tokens(user_id, kind);
   `,
+  // 5: review. Comment threads anchored to text (Yjs relative positions) and their messages.
+  `
+  CREATE TABLE comment_threads (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    path TEXT NOT NULL,
+    anchor TEXT NOT NULL,
+    quote TEXT NOT NULL DEFAULT '',
+    created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    resolved_at INTEGER,
+    resolved_by TEXT REFERENCES users(id) ON DELETE SET NULL
+  );
+  CREATE INDEX comment_threads_project ON comment_threads(project_id, path);
+  CREATE TABLE comment_messages (
+    id TEXT PRIMARY KEY,
+    thread_id TEXT NOT NULL REFERENCES comment_threads(id) ON DELETE CASCADE,
+    user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    edited_at INTEGER
+  );
+  CREATE INDEX comment_messages_thread ON comment_messages(thread_id, created_at);
+  `,
 ];
 
 db.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)');

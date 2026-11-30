@@ -47,13 +47,20 @@ To keep your Mac from sleeping while others work, start it with
 Sign-up is **invitation-only** by default: only people you've invited can create an account.
 
 - **By email:** open a project → **Share** → enter their email and choose a role. They then go to
-  your RooTeX address and sign up *with that exact email address*. (RooTeX doesn't send emails
-  yet, so tell them yourself.)
+  your RooTeX address and sign up *with that exact email address*. If email is set up (below),
+  RooTeX sends them the invitation with a sign-up link; otherwise, tell them yourself.
 - **By link:** **Share** → create a link with a role (editor, reviewer, viewer) and send it.
   Anyone with the link who has an account can join; you can revoke the link at any time.
 
 Under your account menu → **Server administration** you can instead allow everyone with an
 email address at certain domains (e.g. your university's), or open sign-up completely.
+
+**Email (optional).** Under **Server administration → Email**, enter your mail server's details
+(for Gmail: `smtp.gmail.com`, port 465, your address and an
+[app password](https://support.google.com/accounts/answer/185833)) and click **Save and send a
+test**. RooTeX then sends invitations, confirms new accounts' addresses, handles "Forgot
+password?" and tells people about replies to their comments. If people reach RooTeX through a
+tunnel or a domain, set `PUBLIC_URL` to that address so the links in emails point to it.
 
 ## 4. Let people reach your computer
 

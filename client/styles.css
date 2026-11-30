@@ -223,7 +223,7 @@ a.project-row:hover { background: var(--bg-subtle); }
 .splitter { cursor: col-resize; background: var(--border); background-clip: content-box; padding: 0 2.5px; touch-action: none; transition: background-color .12s; }
 .splitter:hover, body.resizing .splitter { background-color: var(--accent); padding: 0 2px; }
 
-.side { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-subtle); }
+.side { container: side / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-subtle); }
 .side-tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 6px; }
 .stab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; background: none; font: inherit; font-weight: 550; padding: 9px 4px; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .stab.active { color: var(--accent); border-color: var(--accent); }
@@ -666,10 +666,11 @@ details summary { cursor: pointer; margin: 12px; color: var(--text-muted); font-
 .toolbar-wrap::-webkit-scrollbar { display: none; }
 
 /* Editor pane: drop labels, then less important status items, as it narrows. */
-@container (max-width: 620px) {
-  .pane-tools .lbl, .st-file { display: none; }
+@container (max-width: 760px) {
+  .pane-tools .tool-text-btn .lbl { display: none; }
   .pane-tools .tool-text-btn { padding: 0 6px; }
 }
+@container (max-width: 620px) { .st-file { display: none; } }
 @container (max-width: 480px) {
   .st-cursor, .st-lang { display: none; }
   .pane-tools [aria-label='Smaller text'], .pane-tools [aria-label='Larger text'] { display: none; }
@@ -842,3 +843,60 @@ details summary { cursor: pointer; margin: 12px; color: var(--text-muted); font-
 .notice.ok { background: var(--accent-soft); border-color: var(--accent); }
 .auth-card h2.center { margin: 0 0 4px; text-align: center; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------------------------------------------------------------- review: suggestions and comments */
+.mode-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--bg); border-radius: 999px; padding: 3px 10px 3px 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
+.mode-btn:disabled { cursor: default; opacity: 1; }
+.mode-btn.mode-suggesting { background: color-mix(in srgb, #1d7a4f 12%, var(--bg)); border-color: color-mix(in srgb, #1d7a4f 45%, var(--border)); color: #17613f; }
+.mode-btn.mode-viewing { color: var(--text-muted); }
+@container (max-width: 520px) { .mode-btn .lbl { display: none; } }
+.editor-host.suggesting .cm-editor { box-shadow: inset 3px 0 0 #1d7a4f; }
+
+.cm-sugg-ins { color: color-mix(in srgb, var(--sugg) 70%, #0b5b3a); background: color-mix(in srgb, var(--sugg) 10%, transparent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sugg) 60%, transparent); text-underline-offset: 3px; }
+.cm-sugg-del { color: var(--danger); background: rgba(220, 38, 38, .08); text-decoration: line-through; text-decoration-color: var(--danger); }
+.cm-comment { background: rgba(245, 180, 0, .22); border-bottom: 2px solid rgba(214, 150, 0, .7); cursor: pointer; }
+.cm-comment.active { background: rgba(245, 180, 0, .45); }
+.cm-tooltip.cm-comment-tip { border: none; background: transparent; }
+.cm-comment-tip button { font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; margin: 4px 0; }
+.cm-comment-tip button:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.rv { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.rv-body { overflow-y: auto; padding: 10px 10px 16px; display: flex; flex-direction: column; gap: 14px; }
+.rv-sec { display: flex; flex-direction: column; gap: 6px; }
+.rv-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.rv-head h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.rv-head .count, .stab .badge { background: var(--accent); color: #fff; border-radius: 999px; font-size: 10px; padding: 0 6px; line-height: 16px; font-weight: 700; letter-spacing: 0; }
+.stab .badge { margin-left: 4px; }
+.rv-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.rv-empty { margin: 2px 0; }
+.rv-note { margin: 0; border-top: 1px solid var(--border); padding-top: 8px; }
+.rv-sugg { display: flex; align-items: flex-start; gap: 4px; border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: var(--bg); }
+.rv-sugg.ins { border-left: 3px solid #1d7a4f; }
+.rv-sugg.del { border-left: 3px solid var(--danger); }
+.rv-sugg-main { flex: 1; min-width: 0; text-align: left; background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.rv-what { font-size: 12.5px; overflow-wrap: anywhere; }
+.rv-what ins { color: #17613f; text-decoration: underline; }
+.rv-what del { color: var(--danger); }
+.rv-actions { display: flex; gap: 2px; }
+.rv-actions .ok:hover { color: #17613f; }
+.rv-who { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+.rv-who i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.rv-thread { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 6px; }
+.rv-thread.active { border-color: rgba(214, 150, 0, .8); box-shadow: 0 0 0 2px rgba(245, 180, 0, .2); }
+.rv-thread.resolved { opacity: .85; }
+.rv-thread blockquote { margin: 0; padding: 2px 8px; border-left: 3px solid rgba(214, 150, 0, .7); color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.rv-quote { background: none; border: none; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.rv-file { font-size: 11px; color: var(--text-muted); font-family: var(--mono, monospace); }
+.rv-msg { display: flex; flex-direction: column; gap: 2px; }
+.rv-text { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-reply { display: flex; gap: 6px; align-items: flex-end; }
+.rv-reply textarea, .rv-draft textarea { flex: 1; resize: none; font: inherit; font-size: 13px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-subtle); color: var(--text); width: 100%; box-sizing: border-box; }
+.rv-thread-actions { display: flex; gap: 10px; }
+.linkish { background: none; border: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
+.linkish.small { font-size: 12px; }
+.linkish.danger { color: var(--danger); }
+
+/* Side tabs: with a narrow sidebar only the active tab keeps its label. */
+@container side (max-width: 330px) { .stab:not(.active) .lbl { display: none; } .stab:not(.active) { flex: 0 0 auto; padding-inline: 8px; } }
+.rv-who { flex-wrap: wrap; row-gap: 0; }
+.rv-who > span { white-space: nowrap; }

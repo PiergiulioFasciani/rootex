@@ -10,6 +10,7 @@ import { openSearchPanel } from '@codemirror/search';
 import { openTableEditor, findTableAt } from './table-editor.js';
 import { openFigureEditor } from './figure-editor.js';
 import { ProjectSearch } from './project-search.js';
+import { ReviewPanel } from './review-panel.js';
 import { findFigureAt } from './figure-latex.js';
 import { historyDialog } from './history.js';
 import { splitDialog } from './split.js';
@@ -56,6 +57,10 @@ export async function renderProject(root, projectId) {
     destroyed: false,
   };
   const canEdit = () => ['owner', 'editor'].includes(project.role);
+  const canSuggest = () => ['owner', 'editor', 'reviewer'].includes(project.role);
+  // Editing or suggesting (track changes). Reviewers always suggest.
+  let suggesting = localStorage.getItem(`rootex.suggesting.${projectId}`) === '1';
+  const isSuggesting = () => project.role === 'reviewer' || (canEdit() && suggesting);
 
   // ------------------------------------------------------------------ layout
 
@@ -147,7 +152,8 @@ export async function renderProject(root, projectId) {
   const filesPanel = h('div', { class: 'side-panel' }, fileActions, treeEl, outlineSection);
   const chatPanelEl = h('div', { class: 'side-panel', hidden: true }, chatEl);
   const searchPanelEl = h('div', { class: 'side-panel', hidden: true });
-  const side = h('aside', { class: 'side' }, sideTabs, filesPanel, searchPanelEl, chatPanelEl);
+  const reviewPanelEl = h('div', { class: 'side-panel', hidden: true });
+  const side = h('aside', { class: 'side' }, sideTabs, filesPanel, searchPanelEl, reviewPanelEl, chatPanelEl);
 
   const fileLabel = h('nav', { class: 'crumbs', 'aria-label': 'Current file' });
   const syncStatus = h('span', { class: 'sync-status' });
@@ -248,7 +254,31 @@ export async function renderProject(root, projectId) {
       { label: 'Expand everything', icon: 'unfold-all', disabled: !ed, onClick: () => unfoldAll(ed.view) },
     ]);
   });
+  const modeBtn = h('button', { class: 'mode-btn', type: 'button', 'aria-haspopup': 'menu' });
+  function drawMode() {
+    const mode = !canSuggest() ? 'viewing' : isSuggesting() ? 'suggesting' : 'editing';
+    clear(modeBtn, icon({ editing: 'edit', suggesting: 'suggest', viewing: 'eye' }[mode], 14), h('span', { class: 'lbl' }, { editing: 'Editing', suggesting: 'Suggesting', viewing: 'Viewing' }[mode]), canEdit() ? icon('chevron-down', 11) : null);
+    modeBtn.className = `mode-btn mode-${mode}`;
+    modeBtn.title = { editing: 'Your edits change the text directly', suggesting: 'Your edits become suggestions that can be accepted or rejected', viewing: 'You can read and follow along' }[mode];
+    modeBtn.disabled = !canEdit();
+    editorHost.classList.toggle('suggesting', mode === 'suggesting');
+  }
+  modeBtn.addEventListener('click', () => {
+    menu(modeBtn, [
+      { label: 'Editing', hint: 'change the text directly', checked: !suggesting, onClick: () => setSuggesting(false) },
+      { label: 'Suggesting', hint: 'track changes', checked: suggesting, onClick: () => setSuggesting(true) },
+    ]);
+  });
+  function setSuggesting(on) {
+    suggesting = on;
+    localStorage.setItem(`rootex.suggesting.${projectId}`, on ? '1' : '0');
+    state.current?.editor?.setSuggesting(isSuggesting());
+    drawMode();
+    toast(on ? 'Suggesting: your edits are tracked for others to accept or reject' : 'Editing: your edits change the text directly');
+  }
   const editorTools = h('div', { class: 'pane-tools' },
+    modeBtn,
+    h('span', { class: 'tool-sep' }),
     h('button', { class: 'tool-text-btn', title: 'Show this spot in the PDF (or double-click the PDF to jump back here)', onclick: () => syncToPdf(false) }, icon('target', 14), h('span', { class: 'lbl' }, 'Find in PDF')),
     h('button', { class: 'tool-text-btn', title: 'Tidy up indentation, blank lines and table columns (Shift+Alt+F)', onclick: () => runTidy() }, icon('wand', 14), h('span', { class: 'lbl' }, 'Tidy up')),
     h('span', { class: 'tool-sep' }),
@@ -302,6 +332,17 @@ export async function renderProject(root, projectId) {
   setupSplitters(main, split1, split2);
   const tree = new FileTree(treeEl, { onOpen: (p) => openFile(p), onAction: fileAction });
   const chat = new ChatPanel(chatEl, { me, send: (body) => sendEvent({ type: 'chat', body }) });
+  const review = new ReviewPanel(reviewPanelEl, {
+    projectId: project.id, me, role: () => project.role,
+    view: () => state.current?.editor?.view || null,
+    path: () => state.current?.path || null,
+    show: () => { if (sideTab !== 'review') setSideTab('review'); },
+    jump: async (path, _from, _to, then) => {
+      if (state.current?.path !== path) await openFile(path);
+      const tryIt = (n) => (state.current?.editor ? then?.() : n > 0 && setTimeout(() => tryIt(n - 1), 150));
+      tryIt(20);
+    },
+  });
   const projectSearch = new ProjectSearch(searchPanelEl, {
     projectId: project.id, canEdit: () => canEdit(),
     open: (m) => jumpTo(m.path, m.line, m.col, m.length),
@@ -309,17 +350,21 @@ export async function renderProject(root, projectId) {
   let sideTab = 'files';
 
   function drawSideTabs() {
+    const tab = (id, ic, label, title, badge) => h('button', { class: `stab ${sideTab === id ? 'active' : ''}`, onclick: () => setSideTab(id), title: title || label, 'aria-label': label },
+      icon(ic, 14), h('span', { class: 'lbl' }, label), badge > 0 && h('span', { class: 'badge' }, badge));
     clear(sideTabs,
-      h('button', { class: `stab ${sideTab === 'files' ? 'active' : ''}`, onclick: () => setSideTab('files') }, icon('folder', 14), 'Files'),
-      h('button', { class: `stab ${sideTab === 'search' ? 'active' : ''}`, onclick: () => setSideTab('search'), title: 'Search all files (Ctrl+Shift+F)' }, icon('search', 14), 'Search'),
-      h('button', { class: `stab ${sideTab === 'chat' ? 'active' : ''}`, onclick: () => setSideTab('chat') }, icon('chat', 14), 'Chat',
-        chat.unread > 0 && h('span', { class: 'badge' }, chat.unread)));
+      tab('files', 'folder', 'Files'),
+      tab('search', 'search', 'Search', 'Search all files (Ctrl+Shift+F)'),
+      tab('review', 'comment', 'Review', 'Comments and suggestions', review?.unread),
+      tab('chat', 'chat', 'Chat', 'Chat', chat.unread));
   }
   function setSideTab(tab) {
     sideTab = tab;
     filesPanel.hidden = tab !== 'files';
     chatPanelEl.hidden = tab !== 'chat';
     searchPanelEl.hidden = tab !== 'search';
+    reviewPanelEl.hidden = tab !== 'review';
+    if (tab === 'review') { review.unread = 0; review.draw(); }
     if (tab === 'chat') { chat.unread = 0; setTimeout(() => chat.input.focus(), 0); }
     if (tab === 'search') projectSearch.focus(state.current?.editor?.hasSelection() ? state.current.editor.selectedText() : '');
     drawSideTabs();
@@ -328,11 +373,14 @@ export async function renderProject(root, projectId) {
 
   function applyRole() {
     roleBadge.hidden = canEdit();
-    roleBadge.textContent = `${ROLE_LABELS[project.role]} · read-only`;
+    roleBadge.textContent = `${ROLE_LABELS[project.role]} · ${project.role === 'reviewer' ? 'suggestions only' : 'read-only'}`;
     toolbar.classList.toggle('disabled', !canEdit());
     fileActions.hidden = !canEdit();
-    state.current?.editor?.setReadOnly(!canEdit());
+    state.current?.editor?.setReadOnly(!canSuggest());
+    state.current?.editor?.setSuggesting(isSuggesting());
+    drawMode();
     tree.update({ canEdit: canEdit() });
+    review?.draw();
   }
   document.title = `${project.name} · RooTeX`;
 
@@ -361,6 +409,10 @@ export async function renderProject(root, projectId) {
     switch (msg.type) {
       case 'presence': state.presence = msg.users; drawPresence(); break;
       case 'chat': chat.add(msg.message); if (sideTab !== 'chat') drawSideTabs(); break;
+      case 'comments':
+        await review.load();
+        if (msg.by !== me.id && sideTab !== 'review') { review.unread += 1; drawSideTabs(); }
+        break;
       case 'tree': {
         if (msg.renamed && state.current) {
           const { from, to } = msg.renamed;
@@ -482,7 +534,14 @@ export async function renderProject(root, projectId) {
     clear(editorHost, h('div', { class: 'placeholder' }, h('p', { class: 'muted' }, 'Connecting…')));
     setSync('connecting');
 
-    provider.on('status', ({ status }) => { if (state.current === current) setSync(status === 'connected' ? (canEdit() ? 'saved' : 'readonly') : 'offline'); });
+    provider.on('status', ({ status }) => { if (state.current === current) setSync(status === 'connected' ? (canSuggest() ? 'saved' : 'readonly') : 'offline'); });
+    provider.on('connection-close', (ev) => {
+      // The server refused an edit (e.g. undoing a suggestion someone already accepted): reload its copy.
+      if (ev?.code !== 4009 || state.current !== current) return;
+      const line = current.editor?.view.state.doc.lineAt(current.editor.view.state.selection.main.head).number;
+      toast('That change could not be applied: as a reviewer you can only make suggestions. The file was reloaded.', 'error', 6000);
+      openFile(path).then(() => { if (line && state.current) state.current.pendingLine = line; });
+    });
     provider.on('sync', (synced) => {
       if (!synced || state.current !== current || current.editor) return;
       clear(editorHost);
@@ -490,20 +549,27 @@ export async function renderProject(root, projectId) {
         parent: editorHost,
         ytext: doc.getText('content'),
         awareness: provider.awareness,
-        readOnly: !canEdit(),
+        readOnly: !canSuggest(),
         isLatex: /\.(tex|sty|cls|ltx|bbx|cbx|dtx)$/i.test(path),
+        review: {
+          me, suggesting: isSuggesting(), canComment: () => canSuggest(), canDecide: () => canEdit(),
+          onComment: (view) => review.startComment(view),
+          onOpenThread: (id) => review.openThread(id),
+          onOpenSuggestion: () => { if (sideTab !== 'review') setSideTab('review'); },
+        },
         completionSource: latexCompletions(() => ({ ...state.symbols, files: state.files.filter((f) => f.type === 'file').map((f) => f.path) })),
         onCompile: () => compile(),
         onLocalEdit: () => onLocalEdit(),
         onImageFiles: (files) => openFigure(files),
-        onUpdate: (view, docChanged) => updateStatus(view, docChanged),
+        onUpdate: (view, docChanged) => { updateStatus(view, docChanged); if (sideTab === 'review') scheduleReviewDraw(); },
       });
       if (current.pendingLine) current.editor.gotoLine(current.pendingLine, current.pendingCol || 0, current.pendingLength || 0);
       current.editor.view.focus();
+      review.fileChanged();
     });
     // Saving status: Yjs updates are sent immediately; show "Saving" briefly after edits.
     doc.on('update', (_u, origin) => {
-      if (origin !== provider && state.current === current && provider.wsconnected && canEdit()) {
+      if (origin !== provider && state.current === current && provider.wsconnected && canSuggest()) {
         setSync('saving');
         clearTimeout(current.savedTimer);
         current.savedTimer = setTimeout(() => provider.wsconnected && setSync('saved'), 1200);
@@ -543,6 +609,9 @@ export async function renderProject(root, projectId) {
 
   // Bottom status bar: cursor position and an approximate word count of the prose.
   let wordsTimer = null;
+  let reviewTimer = null;
+  const scheduleReviewDraw = () => { clearTimeout(reviewTimer); reviewTimer = setTimeout(() => review.draw(), 250); };
+
   function updateStatus(view, docChanged) {
     const { head } = view.state.selection.main;
     const line = view.state.doc.lineAt(head);
@@ -862,6 +931,17 @@ export async function renderProject(root, projectId) {
   const last = localStorage.getItem(`rootex.lastfile.${project.id}`);
   const first = [last, project.mainFile].find((p) => p && state.files.some((f) => f.path === p))
     || state.files.find((f) => f.type === 'file' && f.text)?.path;
+  // A link from a comment notification: open that discussion.
+  const linkedComment = new URLSearchParams(location.search).get('comment');
+  if (linkedComment) {
+    history.replaceState(null, '', location.pathname);
+    review.load().then(() => {
+      const t = review.threads.find((x) => x.id === linkedComment);
+      if (!t) return toast('That comment is no longer there.', 'info');
+      review.openThread(t.id);
+      review.jumpToThread(t);
+    });
+  }
   if (first) openFile(first); else showPlaceholder('Create or upload a file to get started.');
   loadSymbols();
   loadOutline();

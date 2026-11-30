@@ -18,6 +18,7 @@ import { formatLatex } from './latex-format.js';
 import { spellCheck } from './spell.js';
 import { grammarCheck } from './grammar.js';
 import { issueHandlers } from './issues.js';
+import { reviewExtension, suggestingCompartment, suggestingOn } from './review.js';
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { tags as t } from '@lezer/highlight';
 import { yCollab } from 'y-codemirror.next';
@@ -72,14 +73,15 @@ const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-
  * Create an editor bound to a Y.Text.
  * Hooks: onCompile(), onLocalEdit(), completionSource(context)
  */
-export function createEditor({ parent, ytext, awareness, readOnly, completionSource, onCompile, onLocalEdit, onUpdate, isLatex, onImageFiles }) {
+export function createEditor({ parent, ytext, awareness, readOnly, completionSource, onCompile, onLocalEdit, onUpdate, isLatex, onImageFiles, review }) {
   const readOnlyComp = new Compartment();
   // Reserved for the upcoming visual (WYSIWYM) mode: decorations that render LaTeX inline.
   const visualComp = new Compartment();
   // Tells CodeMirror's built-in styles which colour scheme we are in, and follows OS changes live.
   const darkComp = new Compartment();
   const isDark = () => !!darkQuery?.matches;
-  const undoManager = new Y.UndoManager(ytext);
+  // Undo covers the text and its suggestion records together; accept/reject (origin 'review') too.
+  const undoManager = new Y.UndoManager([ytext, ytext.doc.getMap('suggestions')], { trackedOrigins: new Set(['review']) });
 
   const wrap = (before, after) => (view) => { wrapSelection(view, before, after); return true; };
 
@@ -125,6 +127,7 @@ export function createEditor({ parent, ytext, awareness, readOnly, completionSou
         ])),
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
         yCollab(ytext, awareness, { undoManager }),
+        review ? [reviewExtension({ ...review, undoManager }), suggestingCompartment.of(suggestingOn(!!review.suggesting))] : [],
         readOnlyComp.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
         visualComp.of([]),
         theme,
@@ -154,6 +157,7 @@ export function createEditor({ parent, ytext, awareness, readOnly, completionSou
     wrap(before, after, placeholder) { wrapSelection(view, before, after, placeholder); view.focus(); },
     insert(snippet) { insertSnippet(view, snippet); view.focus(); },
     hasSelection() { return !view.state.selection.main.empty; },
+    setSuggesting(on) { view.dispatch({ effects: suggestingCompartment.reconfigure(suggestingOn(on)) }); },
     selectedText() { const r = view.state.selection.main; return view.state.sliceDoc(r.from, r.to); },
     gotoLine(line, col = 0, length = 0) {
       const n = Math.max(1, Math.min(line, view.state.doc.lines));

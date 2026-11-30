@@ -105,8 +105,8 @@ server.on('upgrade', (req, socket, head) => {
     } else if (parts[1] === 'doc') {
       const filePath = cleanPath(decodeURIComponent(parts.slice(3).join('/')));
       if (!isTextPath(filePath) || !fs.existsSync(absFile(projectId, filePath))) return reject(socket, 404, 'Not Found');
-      const readOnly = !hasRole(ctx.role, 'editor');
-      wss.handleUpgrade(req, socket, head, (ws) => handleDocConnection(ws, { projectId, filePath, user, readOnly }));
+      const access = hasRole(ctx.role, 'editor') ? 'edit' : ctx.role === 'reviewer' ? 'suggest' : 'read';
+      wss.handleUpgrade(req, socket, head, (ws) => handleDocConnection(ws, { projectId, filePath, user, access }));
     } else {
       reject(socket, 404, 'Not Found');
     }

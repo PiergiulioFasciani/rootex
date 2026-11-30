@@ -128,6 +128,13 @@ export function inviteMessage({ to, inviter, project, role, url, hasAccount }) {
   ], { label: hasAccount ? 'Open the project' : 'Create my account', url }) };
 }
 
+export function commentMessage({ to, from, project, quote, body, url }) {
+  return { to, subject: `${from} replied to a comment in “${project}”`, ...layout(`New reply in “${project}”`, [
+    quote ? `On “${quote.length > 120 ? `${quote.slice(0, 120)}…` : quote}”:` : 'On a comment you took part in:',
+    `${from}: ${body.length > 600 ? `${body.slice(0, 600)}…` : body}`,
+  ], { label: 'Open the discussion', url }) };
+}
+
 // ------------------------------------------------------------------ admin settings
 
 export const mailAdminRouter = express.Router();

@@ -26,6 +26,8 @@
 - **Fonts like in Word:** pick the font and size from the toolbar, with each font's name shown in its own typeface. With text selected they style just that text; with nothing selected they set the whole document (RooTeX edits the preamble of the main file for you). Underline, strikethrough, text colour and highlight work the same way. About 25 fonts: the classic ones (Times, Palatino, Helvetica, Charter…) work on any TeX installation; the rest (EB Garamond, Libertine, Source Serif, Fira Sans, Inter…) need `texlive-fonts-extra`, and the menu shows which.
 - **Images without the LaTeX:** drop, paste or upload an image, or pick one from the project, then set its size, rotation, mirroring, crop (by dragging on the picture), border, caption and label, and choose how it sits: in line with the text, as a numbered figure, or with text wrapping around it. Several images become panels (a), (b), … of one figure. Place the cursor in an existing figure and click **Edit image** to change it.
 - **Templates:** a plain article, and journal templates that compile cleanly out of the box — economics (*American Economic Review*, *AER: Insights*, *QJE*, *Econometrica*, *JPE*), political science and psychology (*APSR*, APA 7), physics and astronomy (Physical Review/REVTeX, AAS/ApJ, MNRAS), computer science (IEEE, ACM, Springer LNCS) and publishers (Elsevier, Nature-style). Official classes are used where TeX Live has them; the others follow each journal's published submission rules, including word-count presets (e.g. AER: Insights's 7,000-word rule). Choose **one file** or **one file per section** when you create a project.
+- **Review like in Word:** select a passage and comment on it; discussions have replies, can be resolved and reopened, and follow the text as it is edited. Switch to **Suggesting** and your edits are tracked (insertions in green, deletions struck through) for an editor to accept or reject one by one or all at once. Reviewers can only suggest — enforced on the server, not just in the browser. Replies are emailed to the people in the discussion.
+- **Search the whole project** (Ctrl+Shift+F): match case, whole words or regular expressions, results grouped by file with their context, and replace one match, one file or everything (a snapshot is kept first, so it can be undone).
 - **Editor comforts:** LaTeX highlighting; autocompletion for commands, environments, `\ref{}` labels, `\cite{}` keys and file names; a Word-style formatting toolbar; Ctrl+S to compile; optional auto-compile.
 - **Multi-file projects** with folders, drag-and-drop uploads, images, `.bib` files, a "main document" setting, zip import/export, and project copies.
 - **Version history:** automatic snapshots whenever editing pauses, named versions, a side-by-side "what changed" view, and one-click restore of the whole project or a single file (the state before a restore is always kept).
@@ -108,11 +110,11 @@ nginx works too. Remember to forward WebSocket upgrades (`proxy_set_header Upgra
 | Role | Read & download | Compile | Chat | Edit files | Manage sharing |
 |---|:-:|:-:|:-:|:-:|:-:|
 | Viewer | ✓ | ✓ | ✓ | | |
-| Reviewer | ✓ | ✓ | ✓ | *(comments and suggestions: planned)* | |
+| Reviewer | ✓ | ✓ | ✓ | comments and suggestions only | |
 | Editor | ✓ | ✓ | ✓ | ✓ | |
 | Owner | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-Roles are enforced **on the server**, including on the live-editing connection: a viewer's keystrokes are discarded there, not just hidden in the browser. If you change someone's role or remove them, the change applies immediately to their open session.
+Roles are enforced **on the server**, including on the live-editing connection: a viewer's keystrokes are discarded there, not just hidden in the browser, and a reviewer's edits are accepted only if they are recorded as their own suggestions. If you change someone's role or remove them, the change applies immediately to their open session.
 
 ---
 
@@ -133,9 +135,20 @@ All settings are environment variables.
 | `COMPILE_MEMORY` / `COMPILE_CPUS` | `1g` / `1` | Limits for each sandboxed compile |
 | `MAX_UPLOAD_MB` | `50` | Largest single upload |
 | `SOURCE_URL` | this repository | Link shown under "About RooTeX". The AGPL asks that people using your server can get its source: if you run a modified version, point this at your code. |
+| `PUBLIC_URL` | | The address people use to reach RooTeX (e.g. `https://latex.example.org`), used in links inside emails. Without it, RooTeX uses the address of the request. |
+| `SMTP_URL` | | Default mail server, e.g. `smtps://user:password@smtp.example.org:465`. The setting under **Server administration** overrides it. |
+| `MAIL_FROM` | | Sender of RooTeX's emails, e.g. `RooTeX <latex@example.org>` |
 | `LANGUAGETOOL_URL` | | Default LanguageTool server for grammar checking (e.g. `http://localhost:8081`). The setting under **Server administration** overrides it. |
 
-The sign-up policy (invitation-only, email domains, or open) and grammar checking are set in the app under **Server administration**.
+The sign-up policy (invitation-only, email domains, or open), email and grammar checking are set in the app under **Server administration**.
+
+### Email
+
+With email set up, RooTeX sends invitations, asks new accounts to confirm their address, lets people reset a forgotten password, and notifies people of replies to their comments. Under **Server administration → Email**, choose:
+
+- **Off** (the default): no email. The administrator can still confirm accounts and make password-reset links by hand from the user list.
+- **SMTP:** any mail server or provider (your university's, Gmail with an app password, Fastmail, Mailgun, …). "Save and send a test" checks the settings.
+- **Write to a folder:** messages are saved as files in `DATA_DIR/outbox` instead of being sent. Useful for trying things out.
 
 ### Grammar checking (LanguageTool)
 
@@ -156,7 +169,7 @@ Spelling works out of the box. Grammar needs a LanguageTool server; pick one und
 
 - **Passwords** are hashed with scrypt. Sessions are random tokens, stored hashed, in `HttpOnly`, `SameSite=Lax` cookies. Every state-changing request needs a custom header, and WebSocket upgrades check the request's origin.
 - **Compilation without the sandbox** (the default) restricts TeX: `openin_any=p` and `openout_any=p` confine reads and writes to the project, and shell-escape is off. That is fine for a group that trusts each other. **If strangers can sign up, use the Docker sandbox** (`docker-compose.sandbox.yml`). Each compile then runs in a fresh container with no network, dropped capabilities and CPU, memory and process limits.
-- **Email addresses are not verified yet.** On an invitation-only server, someone who knows an invited address could register with it before the real person does. Keep sign-up on invitation-only or domain mode, and only invite people you know, until email verification lands (phase 2).
+- **Email addresses** are confirmed when email is set up: a new account can do nothing until its owner clicks the link sent to the address, and invitations are only claimed after that. With email off, addresses are not checked, so keep sign-up on invitation-only or domain mode and only invite people you know.
 - **Reporting vulnerabilities:** see [SECURITY.md](SECURITY.md).
 - **Backups:** everything lives in `DATA_DIR`. Copy that folder (with RooTeX stopped, or use `sqlite3 rootex.db ".backup ..."` for the database).
 
@@ -192,12 +205,10 @@ client/src/
 
 RooTeX 0.1 covers writing together, compiling, history, proofreading and word counts. Next, roughly in this order:
 
-1. **Review:** comments on a passage (the reviewer role), then suggested edits with accept/reject.
-2. **Find everywhere:** search and replace across all files of a project.
-3. **Accounts:** email verification, password reset and invitation emails (SMTP settings).
-4. **Easier for Word users:** a visual editing mode over the same LaTeX, pasting images straight into the text, equation previews, and more templates (theses, slides, CVs).
-5. **Bridges:** DOCX import and export (via Pandoc), DOI lookup and Zotero, Git sync (RooTeX as a Git remote, and pushing to GitHub/GitLab/Codeberg), @mentions and notifications.
-6. **Bigger installations:** university single sign-on (OIDC/SAML), storage quotas, and running across several machines.
+1. **Slides studio:** Beamer presentations handled like PowerPoint — a slide sorter, new slides from layouts, theme picker, animations shown as "appears on click 2", and presenter mode — over ordinary Beamer code.
+2. **Easier for Word users:** a visual editing mode over the same LaTeX, equation previews, and more templates (theses, CVs).
+3. **Bridges:** DOCX import and export (via Pandoc), DOI lookup and Zotero, Git sync (RooTeX as a Git remote, and pushing to GitHub/GitLab/Codeberg), @mentions and notifications.
+4. **Bigger installations:** university single sign-on (OIDC/SAML), storage quotas, and running across several machines.
 
 Every integration is configured by whoever runs the server; RooTeX never depends on a central service. Ideas and help are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 

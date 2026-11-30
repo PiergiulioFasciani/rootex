@@ -32,7 +32,7 @@ class Room {
     this.text = this.doc.getText('content');
     this.awareness = new awarenessProtocol.Awareness(this.doc);
     this.awareness.setLocalState(null);
-    this.conns = new Map(); // ws -> { user, readOnly, clientIds: Set }
+    this.conns = new Map(); // ws -> { user, access: edit | suggest | read, clientIds: Set }
     this.dirty = false;
     this.saveTimer = null;
     this.firstDirtyAt = 0;
@@ -156,9 +156,9 @@ function scheduleIdleClose(room) {
 }
 
 /** Attach an authenticated WebSocket to the room for one file. */
-export function handleDocConnection(ws, { projectId, filePath, user, readOnly }) {
+export function handleDocConnection(ws, { projectId, filePath, user, access = 'edit' }) {
   const room = getRoom(projectId, filePath);
-  room.conns.set(ws, { user, readOnly, clientIds: new Set() });
+  room.conns.set(ws, { user, access, clientIds: new Set() });
   ws.binaryType = 'arraybuffer';
 
   ws.on('message', (data) => {
@@ -169,11 +169,22 @@ export function handleDocConnection(ws, { projectId, filePath, user, readOnly })
         const encoder = encoding.createEncoder();
         encoding.writeVarUint(encoder, MSG_SYNC);
         const syncType = decoding.readVarUint(decoder);
+        const access = room.conns.get(ws)?.access;
         if (syncType === syncProtocol.messageYjsSyncStep1) {
           syncProtocol.readSyncStep1(decoder, encoder, room.doc);
-        } else if (!room.conns.get(ws)?.readOnly) {
-          // Step 2 and incremental updates carry edits: only accepted from editors.
+        } else if (access === 'edit') {
+          // Step 2 and incremental updates carry edits.
           syncProtocol.readSyncStep2(decoder, room.doc, ws);
+        } else if (access === 'suggest') {
+          // Reviewers may only make suggestions: check each change before accepting it.
+          const update = decoding.readVarUint8Array(decoder);
+          if (isOwnSuggestion(room.doc, update, room.conns.get(ws).user.id)) Y.applyUpdate(room.doc, update, ws);
+          else {
+            // The client's copy now differs from ours: make it start again from the server's copy.
+            console.warn(`[collab] rejected a non-suggestion edit from reviewer ${room.conns.get(ws).user.id}`);
+            ws.close(4009, 'Reviewers can only suggest changes');
+            return;
+          }
         }
         if (encoding.length(encoder) > 1) send(ws, encoding.toUint8Array(encoder));
       } else if (type === MSG_AWARENESS) {
@@ -206,6 +217,49 @@ export function handleDocConnection(ws, { projectId, filePath, user, readOnly })
     encoding.writeVarUint8Array(enc, awarenessProtocol.encodeAwarenessUpdate(room.awareness, [...states.keys()]));
     send(ws, encoding.toUint8Array(enc));
   }
+}
+
+/**
+ * Does `update` only add or withdraw the reviewer's own suggestions? Allowed: inserting text that
+ * is covered by an insertion suggestion of theirs, deleting text inside their own insertion
+ * suggestions, and adding/removing their own suggestion records. Checked on a scratch copy.
+ */
+export function isOwnSuggestion(doc, update, userId) {
+  const tmp = new Y.Doc();
+  Y.applyUpdate(tmp, Y.encodeStateAsUpdate(doc));
+  const text = tmp.getText('content');
+  const map = tmp.getMap('suggestions');
+  const abs = (rel) => {
+    try { return Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(rel), tmp)?.index ?? null; } catch { return null; }
+  };
+  const ownInserts = () => [...map.values()].filter((s) => s?.kind === 'ins' && s.by === userId).map((s) => [abs(s.start), abs(s.end)]).filter(([a, b]) => a !== null && b !== null);
+  const before = ownInserts();
+  let ok = true;
+  const inserted = [];
+  text.observe((ev) => {
+    let oldPos = 0;
+    let newPos = 0;
+    for (const op of ev.delta) {
+      if (op.retain) { oldPos += op.retain; newPos += op.retain; } else if (op.insert) {
+        const n = typeof op.insert === 'string' ? op.insert.length : 1;
+        inserted.push([newPos, newPos + n]);
+        newPos += n;
+      } else if (op.delete) {
+        if (!before.some(([a, b]) => a <= oldPos && oldPos + op.delete <= b)) ok = false;
+        oldPos += op.delete;
+      }
+    }
+  });
+  map.observe((ev) => {
+    ev.changes.keys.forEach((change, key) => {
+      const now = map.get(key);
+      if (change.action === 'delete' ? change.oldValue?.by !== userId : now?.by !== userId) ok = false;
+    });
+  });
+  try { Y.applyUpdate(tmp, update); } catch { return false; }
+  if (!ok) return false;
+  const after = ownInserts();
+  return inserted.every(([a, b]) => after.some(([x, y]) => x <= a && b <= y));
 }
 
 /** Write every unsaved document of a project to disk right now (before compiling/zipping). */

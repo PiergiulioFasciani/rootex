@@ -26,6 +26,19 @@ All notable changes to RooTeX are listed here. Versions follow [semantic version
   and label; lay them out in line, as a floating figure (with placement), or with text
   wrapping; combine several into panels (a), (b)… An **Edit image** chip reopens existing
   figures, including hand-written ones (code the dialog doesn't understand is kept).
+- **Comments:** select text and comment on it (Ctrl+Alt+M); threads with replies, resolve and
+  reopen; highlights follow the text as it changes. Replies are emailed to the people taking
+  part, with a link straight to the discussion.
+- **Suggestions (track changes):** an Editing/Suggesting switch above the editor. In Suggesting
+  mode insertions show in green and deletions are struck through until an editor accepts or
+  rejects them (one by one, or all at once). Reviewers always suggest, and the server only
+  accepts their edits when they are recorded as their own suggestions.
+- **Search and replace across the project** (Ctrl+Shift+F) with match case, whole word and
+  regular expressions; replace a single match, a file, or everything (after a snapshot).
+- **Email:** SMTP settings under Server administration (or "write to a folder" for testing);
+  invitation emails, address confirmation for new accounts, "Forgot password?", and links the
+  administrator can create by hand when email is off. New settings `PUBLIC_URL`, `SMTP_URL`
+  and `MAIL_FROM`.
 - Pasting or dropping an image into a LaTeX file opens the image dialog.
 - Toolbar actions add the packages they need (xcolor, ulem, soul, graphicx, adjustbox,
   wrapfig, subcaption, float) to the preamble automatically.
@@ -38,6 +51,7 @@ All notable changes to RooTeX are listed here. Versions follow [semantic version
 
 ### Fixed
 - Menus taller than the window now fit and scroll instead of running off screen.
+- With a narrow sidebar, its tabs show only icons (the open tab keeps its name).
 - The spell checker no longer checks image paths, environment options like `[htbp]` and
   colour or font arguments.
 - The workspace adapts to any window size: toolbars give way to icons, and narrow windows

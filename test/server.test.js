@@ -380,3 +380,89 @@ test('email: verification, invitations, password reset', async () => {
   assert.equal((await alice.call('PUT', '/api/admin/mail', { mode: 'off' })).status, 200);
   assert.equal((await carol.call('POST', '/api/auth/forgot', { email: 'dave@uni.it' })).data.mail, false);
 });
+
+test('review: comments, and reviewers can only suggest', async () => {
+  const p = (await alice.call('POST', '/api/projects', { name: 'Review', template: 'blank' })).data.project.id;
+  await alice.call('POST', `/api/projects/${p}/members`, { email: 'bob@uni.it', role: 'reviewer' });
+  await alice.call('POST', `/api/projects/${p}/members`, { email: 'dave@uni.it', role: 'viewer' });
+  const dave = client();
+  await dave.call('POST', '/api/auth/login', { email: 'dave@uni.it', password: 'new-password-2' });
+
+  const open = (who, file) => {
+    const doc = new Y.Doc();
+    class CookieWS extends WebSocket { constructor(url) { super(url, { headers: { cookie: who.cookie, origin: BASE } }); } }
+    const provider = new WebsocketProvider(`ws://127.0.0.1:${PORT}/ws/doc`, `${p}/${file}`, doc, { WebSocketPolyfill: CookieWS, disableBc: true });
+    return { doc, provider, text: doc.getText('content'), map: doc.getMap('suggestions') };
+  };
+  const a = open(alice, 'main.tex');
+  const b = open(bob, 'main.tex');
+  await Promise.all([synced(a.provider), synced(b.provider)]);
+  const rel = (t, i, assoc) => Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(t, i, assoc));
+  const bobId = (await bob.call('GET', '/api/auth/me')).data.user.id;
+  const original = a.text.toString();
+
+  // Comments: reviewers can comment, viewers can't; anchors follow the text.
+  const at = original.indexOf('begin{document}');
+  const anchor = { start: rel(a.text, at, 0), end: rel(a.text, at + 15, -1) };
+  assert.equal((await dave.call('POST', `/api/projects/${p}/comments`, { path: 'main.tex', anchor, quote: 'begin{document}', body: 'hi' })).status, 403);
+  const t = (await alice.call('POST', `/api/projects/${p}/comments`, { path: 'main.tex', anchor, quote: 'begin{document}', body: 'Is this right?' })).data.thread;
+  assert.equal(t.messages[0].body, 'Is this right?');
+  assert.equal((await bob.call('POST', `/api/projects/${p}/comments/${t.id}/replies`, { body: 'Looks fine.' })).status, 200);
+  assert.equal((await bob.call('PATCH', `/api/projects/${p}/comments/${t.id}`, { resolved: true })).status, 200);
+  let threads = (await dave.call('GET', `/api/projects/${p}/comments`)).data.threads;
+  assert.equal(threads[0].messages.length, 2);
+  assert.equal(threads[0].resolved.by.name, 'Bob');
+  assert.equal((await bob.call('DELETE', `/api/projects/${p}/comments/${t.id}`)).status, 403, "reviewers can't delete others' threads");
+  a.text.insert(0, '% a new first line\n');
+  await wait(300);
+  const moved = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(threads[0].anchor.start), a.doc).index;
+  assert.equal(moved, at + '% a new first line\n'.length, 'the anchor moved with the text');
+
+  // A reviewer's plain edit is refused by the server…
+  const base = a.text.toString();
+  const closed = new Promise((resolve) => b.provider.on('connection-close', (ev) => resolve(ev?.code)));
+  b.text.insert(0, 'VANDAL ');
+  assert.equal(await closed, 4009, 'the server tells the client to start again from its copy');
+  await wait(200);
+  assert.equal(a.text.toString(), base, 'plain insertions are not accepted from reviewers');
+  b.provider.destroy(); b.doc.destroy();
+
+  // …but a recorded suggestion is accepted, and so is marking text for deletion.
+  const b2 = open(bob, 'main.tex');
+  await synced(b2.provider);
+  const pos = b2.text.toString().indexOf('\\end{document}');
+  b2.doc.transact(() => {
+    b2.text.insert(pos, 'Suggested words.\n');
+    b2.map.set('s1', { id: 's1', kind: 'ins', start: rel(b2.text, pos, 0), end: rel(b2.text, pos + 17, -1), by: bobId, at: Date.now() });
+  });
+  b2.doc.transact(() => {
+    b2.map.set('s2', { id: 's2', kind: 'del', start: rel(b2.text, 0, 0), end: rel(b2.text, 18, -1), by: bobId, at: Date.now() });
+  });
+  await wait(500);
+  assert.match(a.text.toString(), /Suggested words\./);
+  assert.deepEqual([...a.map.keys()].sort(), ['s1', 's2']);
+
+  // Deleting text outside their own suggestion, or forging someone else's, is refused.
+  b2.text.delete(0, 5);
+  await wait(400);
+  assert.match(a.text.toString(), /^% a new first line/, 'reviewers cannot delete text directly');
+  b2.provider.destroy(); b2.doc.destroy();
+  const b3 = open(bob, 'main.tex');
+  await synced(b3.provider);
+  b3.doc.transact(() => b3.map.set('s3', { id: 's3', kind: 'del', start: rel(b3.text, 0, 0), end: rel(b3.text, 3, -1), by: 'someone-else', at: Date.now() }));
+  await wait(400);
+  assert.ok(!a.map.has('s3'), 'suggestions must be in the reviewer’s own name');
+  b3.provider.destroy(); b3.doc.destroy();
+  // Withdrawing their own suggestion (removing the record and its inserted text) is fine.
+  const b4 = open(bob, 'main.tex');
+  await synced(b4.provider);
+  const s1 = b4.text.toString().indexOf('Suggested words.\n');
+  b4.doc.transact(() => { b4.text.delete(s1, 17); b4.map.delete('s1'); });
+  await wait(400);
+  assert.doesNotMatch(a.text.toString(), /Suggested words/);
+  assert.ok(!a.map.has('s1'));
+
+  for (const x of [a, b4]) { x.provider.destroy(); x.doc.destroy(); }
+  threads = (await alice.call('GET', `/api/projects/${p}/comments`)).data.threads;
+  assert.equal(threads.length, 1);
+});

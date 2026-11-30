@@ -27,6 +27,7 @@ import { CATEGORIES, getTemplate, listTemplates, materialize } from './templates
 import { analysePreamble, applyPreamble } from './preamble.js';
 import { searchProject, replaceInProject } from './search.js';
 import { mailEnabled, sendMailQuietly, inviteMessage, baseUrl } from './mail.js';
+import { commentRoutes, moveComments, deleteComments } from './comments.js';
 import { fontCatalogue } from './fonts.js';
 import { SPELL_LANGS, detectLanguage, wcSettings, cleanWcSettings, countProject, checkGrammar, renderCsv } from './writing.js';
 
@@ -157,6 +158,8 @@ projectsRouter.post('/:id/replace', async (req, res) => {
   if (r.count) noteActivity(project.id, req.user.id);
   res.json(r);
 });
+
+commentRoutes(projectsRouter, load);
 
 projectsRouter.get('/templates', (_req, res) => {
   res.json({ categories: CATEGORIES.map(([id, name]) => ({ id, name })), templates: listTemplates() });
@@ -434,6 +437,7 @@ projectsRouter.post('/:id/move', (req, res) => {
   fs.mkdirSync(path.dirname(b), { recursive: true });
   fs.renameSync(a, b);
   moveYdocState(project.id, from, to);
+  moveComments(project.id, from, to);
   if (project.main_file === from || project.main_file.startsWith(from + '/')) {
     const newMain = to + project.main_file.slice(from.length);
     db.prepare('UPDATE projects SET main_file = ? WHERE id = ?').run(newMain, project.id);
@@ -451,6 +455,7 @@ projectsRouter.delete('/:id/file', (req, res) => {
   closeRooms(project.id, rel, 'file deleted');
   fs.rmSync(abs, { recursive: true, force: true });
   removeYdocState(project.id, rel);
+  deleteComments(project.id, rel);
   treeChanged(project.id, { deleted: rel }, req.user.id);
   res.json({ ok: true });
 });
