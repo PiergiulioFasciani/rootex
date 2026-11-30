@@ -25,6 +25,8 @@ import { forwardSearch, reverseSearch } from './synctex.js';
 import { buildOutline } from './outline.js';
 import { CATEGORIES, getTemplate, listTemplates, materialize } from './templates.js';
 import { analysePreamble, applyPreamble } from './preamble.js';
+import { searchProject, replaceInProject } from './search.js';
+import { mailEnabled, sendMailQuietly, inviteMessage, baseUrl } from './mail.js';
 import { fontCatalogue } from './fonts.js';
 import { SPELL_LANGS, detectLanguage, wcSettings, cleanWcSettings, countProject, checkGrammar, renderCsv } from './writing.js';
 
@@ -142,6 +144,18 @@ projectsRouter.post('/:id/preamble', (req, res) => {
     noteActivity(project.id, req.user.id);
   }
   res.json({ main, changed: next !== text, ...analysePreamble(next) });
+});
+
+projectsRouter.post('/:id/search', async (req, res) => {
+  const { project } = load(req, 'viewer');
+  res.json(await searchProject(project.id, req.body || {}));
+});
+
+projectsRouter.post('/:id/replace', async (req, res) => {
+  const { project } = load(req, 'editor');
+  const r = await replaceInProject(project.id, req.user.id, req.body || {});
+  if (r.count) noteActivity(project.id, req.user.id);
+  res.json(r);
 });
 
 projectsRouter.get('/templates', (_req, res) => {
@@ -271,7 +285,7 @@ projectsRouter.get('/:id/members', (req, res) => {
   });
 });
 
-projectsRouter.post('/:id/members', (req, res) => {
+projectsRouter.post('/:id/members', async (req, res) => {
   const { project } = load(req, 'owner');
   const email = normalizeEmail(req.body.email);
   const role = req.body.role;
@@ -286,13 +300,19 @@ projectsRouter.post('/:id/members', (req, res) => {
        ON CONFLICT(project_id, user_id) DO UPDATE SET role = excluded.role`
     ).run(project.id, user.id, role, now());
     if (existing) { disconnectUser(project.id, user.id); setConnectionRole(project.id, user.id, role); }
-    return res.json({ added: true, pending: false });
+    const mail = !existing && mailEnabled()
+      ? await sendMailQuietly(inviteMessage({ to: email, inviter: req.user.name, project: project.name, role, url: `${baseUrl(req)}/project/${project.id}`, hasAccount: true }))
+      : { sent: false };
+    return res.json({ added: true, pending: false, emailed: mail.sent });
   }
   db.prepare(
     `INSERT INTO project_invites (id, project_id, email, role, invited_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(project_id, email) DO UPDATE SET role = excluded.role`
   ).run(newId(), project.id, email, role, req.user.id, now());
-  res.json({ added: false, pending: true });
+  const mail = mailEnabled()
+    ? await sendMailQuietly(inviteMessage({ to: email, inviter: req.user.name, project: project.name, role, url: `${baseUrl(req)}/register?email=${encodeURIComponent(email)}`, hasAccount: false }))
+    : { sent: false };
+  res.json({ added: false, pending: true, emailed: mail.sent });
 });
 
 projectsRouter.patch('/:id/members/:userId', (req, res) => {

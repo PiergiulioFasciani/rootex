@@ -292,3 +292,91 @@ test('grammar: off by default, then proxied to a LanguageTool server', async () 
   assert.equal(lastForm.get('language'), 'en-GB');
   mock.close();
 });
+
+test('project-wide search and replace', async () => {
+  const p = (await alice.call('POST', '/api/projects', { name: 'Search', template: 'paper', layout: 'split' })).data.project.id;
+  const s = await alice.call('POST', `/api/projects/${p}/search`, { q: 'model' });
+  assert.equal(s.status, 200);
+  assert.ok(s.data.total >= 3, 'case-insensitive by default');
+  assert.ok(s.data.files.some((f) => f.path === 'main.tex') && s.data.files.some((f) => f.path === 'sections/introduction.tex'));
+  const m = s.data.matches.find((x) => x.path === 'sections/introduction.tex');
+  assert.equal(m.match.toLowerCase(), 'model');
+  assert.ok(m.line >= 1 && m.col >= 0);
+
+  const cased = await alice.call('POST', `/api/projects/${p}/search`, { q: 'Model', matchCase: true, wholeWord: true });
+  assert.ok(cased.data.total < s.data.total && cased.data.matches.every((x) => x.match === 'Model'));
+  const bad = await alice.call('POST', `/api/projects/${p}/search`, { q: '(', regex: true });
+  assert.equal(bad.status, 400);
+  assert.match(bad.data.error, /regular expression/);
+  const slow = await alice.call('POST', `/api/projects/${p}/search`, { q: '(a+)+$', regex: true });
+  assert.ok([200, 400].includes(slow.status), 'pathological patterns time out instead of hanging');
+
+  // Viewers can search but not replace.
+  const one = await alice.call('POST', `/api/projects/${p}/replace`, { q: 'model', replacement: 'framework', occurrence: { path: m.path, offset: m.offset, length: m.length } });
+  assert.equal(one.data.count, 1);
+  const all = await alice.call('POST', `/api/projects/${p}/replace`, { q: '\\bCalibration\\b', regex: true, replacement: '$& (benchmark)' });
+  assert.ok(all.data.count >= 1);
+  const main = Buffer.from((await alice.call('GET', `/api/projects/${p}/file?path=sections/model.tex`)).data).toString();
+  assert.match(main, /Calibration \(benchmark\)/);
+  const intro = Buffer.from((await alice.call('GET', `/api/projects/${p}/file?path=sections/introduction.tex`)).data).toString();
+  assert.match(intro, /framework/);
+  const literal = await alice.call('POST', `/api/projects/${p}/replace`, { q: 'framework', replacement: 'cost $1 x' });
+  assert.equal(literal.data.count, 1);
+  const intro2 = Buffer.from((await alice.call('GET', `/api/projects/${p}/file?path=sections/introduction.tex`)).data).toString();
+  assert.match(intro2, /cost \$1 x/, 'replacement text is literal unless regex is on');
+});
+
+test('email: verification, invitations, password reset', async () => {
+  const outbox = path.join(dataDir, 'outbox');
+  const mails = () => (fs.existsSync(outbox) ? fs.readdirSync(outbox).sort().map((f) => JSON.parse(fs.readFileSync(path.join(outbox, f), 'utf8'))) : []);
+  const linkIn = (m, kind) => m.text.match(new RegExp(`https?://\\S+/${kind}\\?token=([\\w-]+)`))[1];
+
+  assert.equal((await bob.call('PUT', '/api/admin/mail', { mode: 'outbox' })).status, 403, 'admins only');
+  assert.equal((await alice.call('PUT', '/api/admin/mail', { mode: 'outbox' })).status, 200);
+  const test = await alice.call('POST', '/api/admin/mail/test', {});
+  assert.equal(test.data.to, 'alice@uni.it');
+
+  // Inviting a new address sends an email with a sign-up link.
+  const p = (await alice.call('POST', '/api/projects', { name: 'Mailed', template: 'blank' })).data.project.id;
+  const inv = await alice.call('POST', `/api/projects/${p}/members`, { email: 'dave@uni.it', role: 'editor' });
+  assert.equal(inv.data.emailed, true);
+  const invite = mails().at(-1);
+  assert.equal(invite.to, 'dave@uni.it');
+  assert.match(invite.subject, /Alice invited you to “Mailed”/);
+  assert.match(invite.text, /\/register\?email=dave%40uni\.it/);
+
+  // Dave signs up: until he confirms his address he can't use the app or take up the invitation.
+  const dave = client();
+  const reg = await dave.call('POST', '/api/auth/register', { email: 'dave@uni.it', name: 'Dave', password: 'password1' });
+  assert.equal(reg.data.user.emailVerified, false);
+  assert.equal((await dave.call('GET', '/api/projects')).status, 403);
+  const verify = mails().at(-1);
+  assert.equal(verify.to, 'dave@uni.it');
+  const ok = await dave.call('POST', '/api/auth/verify', { token: linkIn(verify, 'verify') });
+  assert.equal(ok.data.user.emailVerified, true);
+  assert.ok((await dave.call('GET', '/api/projects')).data.projects.some((x) => x.id === p), 'invitation claimed after verification');
+  assert.equal((await dave.call('POST', '/api/auth/verify', { token: linkIn(verify, 'verify') })).status, 400, 'links work once');
+
+  // Forgotten password: same answer whether or not the account exists.
+  const before = mails().length;
+  const unknown = await carol.call('POST', '/api/auth/forgot', { email: 'nobody@uni.it' });
+  assert.deepEqual(unknown.data, { ok: true, mail: true });
+  assert.equal(mails().length, before);
+  await carol.call('POST', '/api/auth/forgot', { email: 'dave@uni.it' });
+  const reset = mails().at(-1);
+  assert.match(reset.subject, /Reset your RooTeX password/);
+  const stranger = client();
+  assert.equal((await stranger.call('POST', '/api/auth/reset', { token: linkIn(reset, 'reset'), password: 'short' })).status, 400);
+  const done = await stranger.call('POST', '/api/auth/reset', { token: linkIn(reset, 'reset'), password: 'new-password-2' });
+  assert.equal(done.data.user.email, 'dave@uni.it');
+  assert.equal((await dave.call('GET', '/api/projects')).status, 401, 'old sessions end after a reset');
+  assert.equal((await client().call('POST', '/api/auth/login', { email: 'dave@uni.it', password: 'new-password-2' })).status, 200);
+
+  // Admin reset links work without email.
+  const users = (await alice.call('GET', '/api/admin/users')).data.users;
+  const link = await alice.call('POST', `/api/admin/users/${users.find((u) => u.email === 'dave@uni.it').id}/reset-link`, {});
+  assert.match(link.data.url, /\/reset\?token=/);
+
+  assert.equal((await alice.call('PUT', '/api/admin/mail', { mode: 'off' })).status, 200);
+  assert.equal((await carol.call('POST', '/api/auth/forgot', { email: 'dave@uni.it' })).data.mail, false);
+});

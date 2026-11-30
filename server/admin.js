@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import express from 'express';
 import { db, getSetting, setSetting } from './db.js';
-import { requireAdmin, createUser, publicUser } from './auth.js';
+import { requireAdmin, createUser, publicUser, adminResetLink } from './auth.js';
+import { now } from './db.js';
 import { HttpError, normalizeEmail, isValidEmail } from './util.js';
 import { projectDir } from './storage.js';
 import { closeRooms } from './collab.js';
@@ -34,7 +35,7 @@ adminRouter.get('/users', (_req, res) => {
      FROM users u ORDER BY u.created_at`
   ).all();
   res.json({
-    users: users.map((u) => ({ ...publicUser(u), disabled: !!u.disabled, createdAt: u.created_at, ownedProjects: u.owned })),
+    users: users.map((u) => ({ ...publicUser(u), verified: !!u.email_verified_at, disabled: !!u.disabled, createdAt: u.created_at, ownedProjects: u.owned })),
   });
 });
 
@@ -47,7 +48,8 @@ adminRouter.post('/users', async (req, res) => {
   if (password.length < 8) throw new HttpError(400, 'Temporary password must be at least 8 characters.');
   if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) throw new HttpError(409, 'That email already has an account.');
   const user = await createUser({ email, name, password, isAdmin: !!req.body.isAdmin });
-  res.json({ user: publicUser(user) });
+  db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?').run(now(), user.id); // the admin vouches for it
+  res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(user.id)) });
 });
 
 adminRouter.patch('/users/:id', (req, res) => {
@@ -57,11 +59,19 @@ adminRouter.patch('/users/:id', (req, res) => {
     throw new HttpError(400, 'You cannot remove your own admin rights or disable yourself.');
   }
   if (req.body.isAdmin !== undefined) db.prepare('UPDATE users SET is_admin = ? WHERE id = ?').run(req.body.isAdmin ? 1 : 0, target.id);
+  if (req.body.verified === true) db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?').run(now(), target.id);
   if (req.body.disabled !== undefined) {
     db.prepare('UPDATE users SET disabled = ? WHERE id = ?').run(req.body.disabled ? 1 : 0, target.id);
     if (req.body.disabled) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
   }
   res.json({ ok: true });
+});
+
+// A one-time password-reset link, valid for a day, to hand over in person (works without email).
+adminRouter.post('/users/:id/reset-link', (req, res) => {
+  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id);
+  if (!target) throw new HttpError(404, 'User not found.');
+  res.json({ url: adminResetLink(req, target.id) });
 });
 
 adminRouter.delete('/users/:id', (req, res) => {

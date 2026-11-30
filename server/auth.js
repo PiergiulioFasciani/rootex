@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import express from 'express';
 import { db, newId, now, getSetting, transaction } from './db.js';
 import { config } from './config.js';
+import { mailEnabled, createToken, consumeToken, sendMailQuietly, verifyMessage, resetMessage, baseUrl } from './mail.js';
 import { HttpError, normalizeEmail, isValidEmail, parseCookies, userColor } from './util.js';
 
 const scrypt = promisify(crypto.scrypt);
@@ -26,7 +27,7 @@ const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 export function publicUser(u) {
   if (!u) return null;
-  return { id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, color: userColor(u.id) };
+  return { id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, color: userColor(u.id), emailVerified: !!u.email_verified_at || !mailEnabled() };
 }
 
 function createSession(res, userId) {
@@ -59,13 +60,18 @@ export function attachUser(req, _res, next) {
   next();
 }
 
+// With email on, a new account must confirm its address before using the app.
+const unverified = (u) => !u.email_verified_at && mailEnabled();
+
 export function requireUser(req, _res, next) {
   if (!req.user) return next(new HttpError(401, 'Please sign in.'));
+  if (unverified(req.user)) return next(new HttpError(403, 'Please confirm your email address first (check your inbox).'));
   next();
 }
 
 export function requireAdmin(req, _res, next) {
   if (!req.user) return next(new HttpError(401, 'Please sign in.'));
+  if (unverified(req.user)) return next(new HttpError(403, 'Please confirm your email address first.'));
   if (!req.user.is_admin) return next(new HttpError(403, 'Administrators only.'));
   next();
 }
@@ -109,6 +115,7 @@ export function signupAllowed(email) {
 
 /** Turn pending email invitations into memberships once that email has an account. */
 export function claimInvites(user) {
+  if (unverified(user)) return; // only a proven address can take up the invitations sent to it
   const invites = db.prepare('SELECT * FROM project_invites WHERE email = ?').all(user.email);
   transaction(() => {
     for (const inv of invites) {
@@ -126,6 +133,8 @@ export async function createUser({ email, name, password, isAdmin = false }) {
   db.prepare(
     'INSERT INTO users (id, email, name, password_hash, is_admin, created_at) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(id, email, name, await hashPassword(password), isAdmin ? 1 : 0, now());
+  // The first account (the admin) and accounts made while email is off count as verified.
+  if (isAdmin || !mailEnabled()) db.prepare('UPDATE users SET email_verified_at = ? WHERE id = ?').run(now(), id);
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
   claimInvites(user);
   return user;
@@ -157,6 +166,7 @@ authRouter.post('/register', async (req, res) => {
   }
   const user = await createUser({ email, name, password, isAdmin: !!allowed.firstUser });
   createSession(res, user.id);
+  if (unverified(user)) await sendVerification(req, user);
   res.json({ user: publicUser(user) });
 });
 
@@ -202,6 +212,62 @@ authRouter.patch('/me', requireUser, async (req, res) => {
   }
   res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)) });
 });
+
+async function sendVerification(req, user) {
+  const token = createToken(user.id, 'verify', 3 * 86400_000);
+  return sendMailQuietly(verifyMessage(user, `${baseUrl(req)}/verify?token=${token}`));
+}
+
+authRouter.post('/resend-verification', async (req, res) => {
+  if (!req.user) throw new HttpError(401, 'Please sign in.');
+  if (!unverified(req.user)) return res.json({ ok: true, alreadyVerified: true });
+  rateLimit(`verify:${req.user.id}`, 5, 60 * 60_000);
+  const r = await sendVerification(req, req.user);
+  if (!r.sent) throw new HttpError(502, 'The email could not be sent. Ask the administrator to check the mail settings.');
+  res.json({ ok: true });
+});
+
+authRouter.post('/verify', (req, res) => {
+  const userId = consumeToken(req.body.token, 'verify');
+  db.prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?').run(now(), userId);
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+  claimInvites(user);
+  if (!req.user || req.user.id !== userId) createSession(res, userId);
+  res.json({ user: publicUser(user) });
+});
+
+// Forgotten password: always answer the same way, so the form can't reveal who has an account.
+authRouter.post('/forgot', async (req, res) => {
+  const email = normalizeEmail(req.body.email);
+  if (!isValidEmail(email)) throw new HttpError(400, 'Please enter a valid email address.');
+  rateLimit(`forgot:${req.ip}`, 10, 60 * 60_000);
+  rateLimit(`forgot:${email}`, 3, 60 * 60_000);
+  const user = db.prepare('SELECT * FROM users WHERE email = ? AND disabled = 0').get(email);
+  if (user && mailEnabled()) {
+    const token = createToken(user.id, 'reset', 3600_000);
+    await sendMailQuietly(resetMessage(user, `${baseUrl(req)}/reset?token=${token}`));
+  }
+  res.json({ ok: true, mail: mailEnabled() });
+});
+
+authRouter.post('/reset', async (req, res) => {
+  const password = req.body.password;
+  if (typeof password !== 'string' || password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');
+  const userId = consumeToken(req.body.token, 'reset');
+  // Following the link proves the address too.
+  db.prepare('UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?').run(await hashPassword(password), now(), userId);
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+  if (user.disabled) throw new HttpError(403, 'This account is disabled.');
+  claimInvites(user);
+  createSession(res, userId);
+  res.json({ user: publicUser(user) });
+});
+
+/** A reset link an admin can hand over in person (works without email). */
+export function adminResetLink(req, userId) {
+  return `${baseUrl(req)}/reset?token=${createToken(userId, 'reset', 24 * 3600_000)}`;
+}
 
 export function purgeExpiredSessions() {
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());

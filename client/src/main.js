@@ -1,5 +1,5 @@
 import { api, session } from './api.js';
-import { renderAuth } from './pages/auth.js';
+import { renderAuth, renderForgot, renderReset, renderVerify, renderUnverified } from './pages/auth.js';
 import { renderDashboard } from './pages/dashboard.js';
 import { renderAdmin } from './pages/admin.js';
 import { renderJoin } from './pages/join.js';
@@ -11,6 +11,9 @@ let cleanup = null;
 const routes = [
   [/^\/login$/, () => renderAuth(root, 'login')],
   [/^\/register$/, () => renderAuth(root, 'register')],
+  [/^\/forgot$/, () => renderForgot(root)],
+  [/^\/reset$/, () => renderReset(root)],
+  [/^\/verify$/, () => renderVerify(root)],
   [/^\/admin$/, () => renderAdmin(root), true],
   [/^\/join\/([\w-]+)$/, (m) => renderJoin(root, m[1]), true],
   [/^\/project\/([\w-]+)$/, (m) => renderProject(root, m[1]), true],
@@ -34,6 +37,7 @@ async function route() {
       navigate(`/login?next=${encodeURIComponent(path + location.search)}`, { replace: true });
       return;
     }
+    if (needsAuth && session.user.emailVerified === false) { cleanup = renderUnverified(root) || null; return; }
     cleanup = (await render(m)) || null;
     return;
   }

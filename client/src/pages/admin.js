@@ -8,6 +8,58 @@ export async function renderAdmin(root) {
   const settingsBox = h('section', { class: 'card' });
   const usersBox = h('section', { class: 'card' });
   const grammarBox = h('section', { class: 'card' });
+  const mailBox = h('section', { class: 'card' });
+
+  async function loadMail() {
+    const m = await api.get('/api/admin/mail');
+    const radios = {};
+    const opt = (value, title, desc) => {
+      radios[value] = h('input', { type: 'radio', name: 'mailmode', value, checked: m.mode === value });
+      return h('label', { class: 'radio-card' }, radios[value], h('span', {}, h('strong', {}, title), h('span', { class: 'muted small' }, desc)));
+    };
+    const f = {
+      host: h('input', { value: m.host || '', placeholder: 'smtp.gmail.com' }),
+      port: h('input', { type: 'number', value: m.port || 587 }),
+      secure: h('input', { type: 'checkbox', checked: !!m.secure }),
+      user: h('input', { value: m.user || '', autocomplete: 'off', placeholder: 'you@example.org' }),
+      pass: h('input', { type: 'password', value: m.pass || '', autocomplete: 'new-password' }),
+      from: h('input', { value: m.from || '', placeholder: 'RooTeX <you@example.org>' }),
+    };
+    const options = [
+      opt('off', 'Off', 'No emails. Give people reset links yourself from the user list below.'),
+      opt('smtp', 'Send through a mail server (SMTP)', 'Password resets, address confirmation and invitations by email.'),
+      opt('outbox', 'Save emails to a folder (testing)', `Nothing is sent; each email is written to ${m.outbox}.`),
+    ];
+    const smtpBox = h('div', { class: 'stack' },
+      h('div', { class: 'grid-2' }, h('label', {}, 'Server', f.host), h('label', {}, 'Port', f.port)),
+      h('label', { class: 'te-check' }, f.secure, 'Use SSL/TLS from the start (port 465). Leave off for STARTTLS on 587.'),
+      h('div', { class: 'grid-2' }, h('label', {}, 'Username', f.user), h('label', {}, 'Password', f.pass)),
+      h('label', {}, 'Sender', f.from),
+      h('details', { class: 'muted small' }, h('summary', {}, 'Using Gmail?'),
+        h('p', {}, 'Server smtp.gmail.com, port 587, your Gmail address as username and an app password (Google Account → Security → App passwords), not your normal password.')));
+    const result = h('p', { class: 'small', role: 'status' });
+    const sync = () => { smtpBox.hidden = !radios.smtp.checked; };
+    Object.values(radios).forEach((r) => r.addEventListener('change', sync));
+    sync();
+    const body = () => ({ mode: Object.keys(radios).find((k) => radios[k].checked), host: f.host.value, port: Number(f.port.value), secure: f.secure.checked, user: f.user.value, pass: f.pass.value, from: f.from.value });
+    clear(mailBox,
+      h('h2', {}, 'Email'),
+      h('p', { class: 'muted small' }, `Used for password resets, confirming new accounts' addresses, and invitations.${m.publicUrl ? ` Links point to ${m.publicUrl}.` : ' Links use the address people reach this server at (set PUBLIC_URL to fix it).'}`),
+      h('form', { class: 'stack', onsubmit: async (e) => {
+        e.preventDefault();
+        try { await api.put('/api/admin/mail', body()); toast('Saved', 'success'); result.textContent = ''; } catch (err) { toast(err.message, 'error'); }
+      } }, ...options, smtpBox, result,
+      h('div', { class: 'row end' },
+        h('button', { type: 'button', class: 'btn', onclick: async () => {
+          result.textContent = 'Sending…';
+          try {
+            await api.put('/api/admin/mail', body());
+            const r = await api.post('/api/admin/mail/test', {});
+            result.textContent = r.file ? `✓ Saved a test email to ${r.file}` : `✓ Sent a test email to ${r.to}. Check your inbox.`;
+          } catch (err) { result.textContent = `✗ ${err.message}`; }
+        } }, 'Save and send a test'),
+        h('button', { class: 'btn primary' }, 'Save'))));
+  }
 
   async function loadGrammar() {
     const g = await api.get('/api/admin/grammar');
@@ -85,11 +137,27 @@ export async function renderAdmin(root) {
       h('div', { class: 'user-table' }, users.map((u) => h('div', { class: `user-row ${u.disabled ? 'disabled' : ''}` },
         avatar(u, 30),
         h('div', { class: 'grow' }, h('strong', {}, u.name), ' ', u.isAdmin && h('span', { class: 'role-pill role-owner' }, 'Admin'), u.disabled && h('span', { class: 'role-pill' }, 'Disabled'),
+          !u.verified && h('span', { class: 'role-pill', title: 'Has not confirmed the email address yet' }, 'Unconfirmed'),
           h('div', { class: 'muted small' }, `${u.email} · joined ${timeAgo(u.createdAt)} · owns ${u.ownedProjects} project(s)`)),
         u.id !== session.user.id && h('div', { class: 'row' },
+          !u.verified && h('button', { class: 'btn small', title: 'Mark the address as confirmed', onclick: () => patch(u, { verified: true }) }, 'Confirm email'),
+          h('button', { class: 'btn small', title: 'A one-time link to choose a new password, valid for 24 hours', onclick: () => resetLink(u) }, 'Reset link'),
           h('button', { class: 'btn small', onclick: () => patch(u, { isAdmin: !u.isAdmin }) }, u.isAdmin ? 'Remove admin' : 'Make admin'),
           h('button', { class: 'btn small', onclick: () => patch(u, { disabled: !u.disabled }) }, u.disabled ? 'Enable' : 'Disable'),
           h('button', { class: 'btn small danger', onclick: () => del(u) }, 'Delete'))))));
+  }
+
+  async function resetLink(u) {
+    try {
+      const { url } = await api.post(`/api/admin/users/${u.id}/reset-link`, {});
+      const field = h('input', { value: url, readOnly: true, class: 'mono', onfocus: (e) => e.target.select() });
+      modal(`Reset link for ${u.name}`, (close) => h('div', { class: 'stack' },
+        h('p', {}, `Send this link to ${u.email} privately (a chat message is fine). It works once, for 24 hours, and lets them choose a new password.`),
+        field,
+        h('div', { class: 'row end' },
+          h('button', { class: 'btn', onclick: () => close() }, 'Close'),
+          h('button', { class: 'btn primary', onclick: async () => { await navigator.clipboard.writeText(url).catch(() => field.select()); toast('Link copied', 'success'); } }, 'Copy link'))));
+    } catch (err) { toast(err.message, 'error'); }
   }
 
   async function patch(u, body) {
@@ -121,7 +189,7 @@ export async function renderAdmin(root) {
   clear(root, topbar(), h('main', { class: 'dashboard narrow' },
     h('a', { href: '/', 'data-link': true, class: 'back-link' }, icon('back'), 'Projects'),
     h('h1', {}, 'Server administration'),
-    settingsBox, grammarBox, usersBox));
+    settingsBox, mailBox, grammarBox, usersBox));
   document.title = 'Administration · RooTeX';
-  try { await Promise.all([loadSettings(), loadGrammar(), loadUsers()]); } catch (err) { toast(err.message, 'error'); }
+  try { await Promise.all([loadSettings(), loadMail(), loadGrammar(), loadUsers()]); } catch (err) { toast(err.message, 'error'); }
 }

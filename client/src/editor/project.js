@@ -9,6 +9,7 @@ import { createEditor } from './cm.js';
 import { openSearchPanel } from '@codemirror/search';
 import { openTableEditor, findTableAt } from './table-editor.js';
 import { openFigureEditor } from './figure-editor.js';
+import { ProjectSearch } from './project-search.js';
 import { findFigureAt } from './figure-latex.js';
 import { historyDialog } from './history.js';
 import { splitDialog } from './split.js';
@@ -145,7 +146,8 @@ export async function renderProject(root, projectId) {
   });
   const filesPanel = h('div', { class: 'side-panel' }, fileActions, treeEl, outlineSection);
   const chatPanelEl = h('div', { class: 'side-panel', hidden: true }, chatEl);
-  const side = h('aside', { class: 'side' }, sideTabs, filesPanel, chatPanelEl);
+  const searchPanelEl = h('div', { class: 'side-panel', hidden: true });
+  const side = h('aside', { class: 'side' }, sideTabs, filesPanel, searchPanelEl, chatPanelEl);
 
   const fileLabel = h('nav', { class: 'crumbs', 'aria-label': 'Current file' });
   const syncStatus = h('span', { class: 'sync-status' });
@@ -300,11 +302,16 @@ export async function renderProject(root, projectId) {
   setupSplitters(main, split1, split2);
   const tree = new FileTree(treeEl, { onOpen: (p) => openFile(p), onAction: fileAction });
   const chat = new ChatPanel(chatEl, { me, send: (body) => sendEvent({ type: 'chat', body }) });
+  const projectSearch = new ProjectSearch(searchPanelEl, {
+    projectId: project.id, canEdit: () => canEdit(),
+    open: (m) => jumpTo(m.path, m.line, m.col, m.length),
+  });
   let sideTab = 'files';
 
   function drawSideTabs() {
     clear(sideTabs,
       h('button', { class: `stab ${sideTab === 'files' ? 'active' : ''}`, onclick: () => setSideTab('files') }, icon('folder', 14), 'Files'),
+      h('button', { class: `stab ${sideTab === 'search' ? 'active' : ''}`, onclick: () => setSideTab('search'), title: 'Search all files (Ctrl+Shift+F)' }, icon('search', 14), 'Search'),
       h('button', { class: `stab ${sideTab === 'chat' ? 'active' : ''}`, onclick: () => setSideTab('chat') }, icon('chat', 14), 'Chat',
         chat.unread > 0 && h('span', { class: 'badge' }, chat.unread)));
   }
@@ -312,7 +319,9 @@ export async function renderProject(root, projectId) {
     sideTab = tab;
     filesPanel.hidden = tab !== 'files';
     chatPanelEl.hidden = tab !== 'chat';
+    searchPanelEl.hidden = tab !== 'search';
     if (tab === 'chat') { chat.unread = 0; setTimeout(() => chat.input.focus(), 0); }
+    if (tab === 'search') projectSearch.focus(state.current?.editor?.hasSelection() ? state.current.editor.selectedText() : '');
     drawSideTabs();
   }
   drawSideTabs();
@@ -489,7 +498,7 @@ export async function renderProject(root, projectId) {
         onImageFiles: (files) => openFigure(files),
         onUpdate: (view, docChanged) => updateStatus(view, docChanged),
       });
-      if (current.pendingLine) current.editor.gotoLine(current.pendingLine);
+      if (current.pendingLine) current.editor.gotoLine(current.pendingLine, current.pendingCol || 0, current.pendingLength || 0);
       current.editor.view.focus();
     });
     // Saving status: Yjs updates are sent immediately; show "Saving" briefly after edits.
@@ -576,14 +585,14 @@ export async function renderProject(root, projectId) {
     syncStatus.className = `sync-status ${s}`;
   }
 
-  async function jumpTo(file, line) {
+  async function jumpTo(file, line, col = 0, length = 0) {
     if (!state.files.some((f) => f.path === file)) return toast(`${file} is not part of this project`, 'error');
     if (state.current?.path !== file) {
       await openFile(file);
-      if (state.current?.editor) state.current.editor.gotoLine(line || 1);
-      else if (state.current) state.current.pendingLine = line || 1;
+      if (state.current?.editor) state.current.editor.gotoLine(line || 1, col, length);
+      else if (state.current) Object.assign(state.current, { pendingLine: line || 1, pendingCol: col, pendingLength: length });
     } else {
-      state.current.editor?.gotoLine(line || 1);
+      state.current.editor?.gotoLine(line || 1, col, length);
     }
   }
 
@@ -834,6 +843,7 @@ export async function renderProject(root, projectId) {
   // ------------------------------------------------------------------ boot
 
   const onKey = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); setSideTab('search'); return; }
     // The editor handles these itself when focused (and marks the event as handled).
     if (e.defaultPrevented) return;
     if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'Enter')) { e.preventDefault(); compile(); }

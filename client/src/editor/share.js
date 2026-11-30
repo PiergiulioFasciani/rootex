@@ -42,8 +42,8 @@ export function shareDialog(project) {
             try {
               const r = await api.post(`/api/projects/${project.id}/members`, { email: inviteEmail.value, role: inviteRole.value });
               toast(r.pending
-                ? 'Invitation saved. They will get access as soon as they sign up with that email.'
-                : 'Added to the project.', 'success', 5000);
+                ? (r.emailed ? `Invitation emailed to ${inviteEmail.value}. The project appears when they sign up with that address.` : `Invitation saved. Tell ${inviteEmail.value} to sign up with that exact address.`)
+                : (r.emailed ? 'Added and notified by email.' : 'Added. They can open the project now.'), 'success', 6000);
               refresh();
             } catch (err) { toast(err.message, 'error'); }
           },

@@ -155,10 +155,12 @@ export function createEditor({ parent, ytext, awareness, readOnly, completionSou
     insert(snippet) { insertSnippet(view, snippet); view.focus(); },
     hasSelection() { return !view.state.selection.main.empty; },
     selectedText() { const r = view.state.selection.main; return view.state.sliceDoc(r.from, r.to); },
-    gotoLine(line) {
+    gotoLine(line, col = 0, length = 0) {
       const n = Math.max(1, Math.min(line, view.state.doc.lines));
       const l = view.state.doc.line(n);
-      view.dispatch({ selection: { anchor: l.from }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+      const from = Math.min(l.to, l.from + col);
+      const to = Math.min(view.state.doc.length, from + length);
+      view.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: 'center' }) });
       view.focus();
     },
     destroy() { darkQuery?.removeEventListener('change', onScheme); undoManager.destroy(); view.destroy(); },

@@ -6,6 +6,7 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import { config } from './config.js';
 import { previewPath } from './fonts.js';
+import { mailAdminRouter } from './mail.js';
 import { db, now } from './db.js';
 import { HttpError } from './util.js';
 import { authRouter, attachUser, csrfGuard, userFromCookieHeader, purgeExpiredSessions } from './auth.js';
@@ -37,6 +38,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/projects', projectsRouter);
 app.use('/api/join', joinRouter);
 app.use('/api/admin/grammar', grammarAdminRouter);
+app.use('/api/admin/mail', mailAdminRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/me', meRouter);
 app.get('/api/grammar/status', (req, res) => {

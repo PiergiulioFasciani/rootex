@@ -8,6 +8,12 @@ export const config = {
   port: Number(env.PORT || 3000),
   host: env.HOST || '0.0.0.0',
   dataDir: path.resolve(env.DATA_DIR || './data'),
+  // The address people use to reach this server, for links in emails (e.g. https://latex.example.org).
+  // Without it, links use the address of the request that triggered the email.
+  publicUrl: (env.PUBLIC_URL || '').replace(/\/+$/, ''),
+  // Default outgoing mail server, e.g. smtp://user:password@smtp.example.org:587 (admins can set it in the app).
+  smtpUrl: env.SMTP_URL || '',
+  mailFrom: env.MAIL_FROM || '',
   // Set to "true" when RooTeX is served over HTTPS (directly or behind a proxy).
   secureCookies: env.SECURE_COOKIES === 'true',
   sessionDays: Number(env.SESSION_DAYS || 30),
