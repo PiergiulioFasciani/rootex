@@ -29,7 +29,7 @@ export const config = {
 
   // RooTeX is AGPL-3.0: people using a server must be able to get its source code. If you run
   // a modified version, point this at your modified code.
-  sourceUrl: env.SOURCE_URL || pkg.repository?.url?.replace(/^git\+/, '').replace(/\.git$/, '') || 'https://github.com/rootex/rootex',
+  sourceUrl: env.SOURCE_URL || pkg.repository?.url?.replace(/^git\+/, '').replace(/\.git$/, '') || 'https://github.com/piergiuliofasciani/rootex',
   version: pkg.version,
 };
 

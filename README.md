@@ -8,7 +8,7 @@
 <p align="center"><code>\underbrace{\text{RooTeX}}_{\text{open roots}}</code></p>
 
 <p align="center">
-  <a href="https://github.com/OWNER/REPO/actions/workflows/ci.yml"><img src="https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/piergiuliofasciani/rootex/actions/workflows/ci.yml"><img src="https://github.com/piergiuliofasciani/rootex/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-0e6b57" alt="License: AGPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A522.5-0e6b57" alt="Node 22.5 or later">
 </p>
@@ -53,7 +53,7 @@
 ### With Docker (recommended: includes TeX Live)
 
 ```bash
-git clone https://github.com/OWNER/REPO.git rootex && cd rootex
+git clone https://github.com/piergiuliofasciani/rootex.git rootex && cd rootex
 mkdir -p data               # on Linux also: sudo chown 1000:1000 data
 docker compose up -d        # first build downloads TeX Live (~2 GB), be patient
 ```
@@ -67,7 +67,7 @@ To install *all* of TeX Live (~5 GB), build with `docker compose build --build-a
 You need Node.js 22.5 or later, and a TeX distribution that provides `latexmk` (TeX Live or MacTeX).
 
 ```bash
-git clone https://github.com/OWNER/REPO.git rootex && cd rootex
+git clone https://github.com/piergiuliofasciani/rootex.git rootex && cd rootex
 npm install
 npm run build      # bundles the browser client into ./public
 npm start          # http://localhost:3000

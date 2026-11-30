@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Self-hosted, real-time collaborative LaTeX editor",
   "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/piergiuliofasciani/rootex.git"
+  },
+  "homepage": "https://github.com/piergiuliofasciani/rootex#readme",
+  "bugs": {
+    "url": "https://github.com/piergiuliofasciani/rootex/issues"
+  },
   "keywords": [
     "latex",
     "collaborative-editing",

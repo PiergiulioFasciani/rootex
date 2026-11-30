@@ -28,7 +28,7 @@ latexmk -v          # prints a version
 ## 2. Get RooTeX and start it
 
 ```bash
-git clone https://github.com/OWNER/REPO.git rootex
+git clone https://github.com/piergiuliofasciani/rootex.git rootex
 cd rootex
 npm install
 npm run build

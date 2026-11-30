@@ -49,5 +49,5 @@ identify this project; see `docs/brand.md`.
 
 ## Word counter
 
-`server/wordcount.js` is a JavaScript port of the `latexwc` 3.2 word counter, included in
-RooTeX under the same licence as the rest of the code.
+`server/wordcount.js` is a JavaScript port of `latexwc` 3.2, a word counter for LaTeX written
+by Piergiulio Fasciani and contributed to RooTeX under the same licence as the rest of the code.

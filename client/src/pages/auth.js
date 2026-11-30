@@ -60,6 +60,6 @@ export async function renderAuth(root, mode) {
       !isLogin && !cfg.firstRun && cfg.signupMode === 'invite' &&
         h('p', { class: 'muted small center' }, 'This server is invitation-only: use the email address a project owner invited.')),
     h('p', { class: 'auth-foot muted small' }, `RooTeX ${cfg.version || ''} · free software under the AGPL · `,
-      h('a', { href: cfg.sourceUrl || 'https://github.com/rootex/rootex', target: '_blank', rel: 'noopener' }, 'source code'))));
+      h('a', { href: cfg.sourceUrl || 'https://github.com/piergiuliofasciani/rootex', target: '_blank', rel: 'noopener' }, 'source code'))));
   setTimeout(() => (isLogin ? fields.email : fields.name).focus(), 0);
 }

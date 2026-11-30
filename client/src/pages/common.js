@@ -58,7 +58,7 @@ export function accountDialog() {
 export { icon };
 
 export async function aboutDialog() {
-  let about = { version: '', sourceUrl: 'https://github.com/rootex/rootex' };
+  let about = { version: '', sourceUrl: 'https://github.com/piergiuliofasciani/rootex' };
   try { about = await api.get('/api/about'); } catch { /* keep defaults */ }
   modal('About RooTeX', (close) => h('div', { class: 'stack about' },
     h('img', { src: '/brand/rootex-logo.svg', alt: 'RooTeX', class: 'about-logo' }),
