@@ -64,8 +64,8 @@ export async function renderProject(root, projectId) {
   });
   const roleBadge = h('span', { class: 'role-badge' });
   const presenceEl = h('div', { class: 'presence' });
-  const shareBtn = h('button', { class: 'btn', onclick: () => shareDialog(project) }, icon('users'), 'Share');
-  const historyBtn = h('button', { class: 'btn', title: 'Versions of this project: compare and restore', onclick: () => openHistory() }, icon('history'), 'History');
+  const shareBtn = h('button', { class: 'btn', title: 'Share this project', onclick: () => shareDialog(project) }, icon('users'), h('span', { class: 'lbl' }, 'Share'));
+  const historyBtn = h('button', { class: 'btn', title: 'Versions of this project: compare and restore', onclick: () => openHistory() }, icon('history'), h('span', { class: 'lbl' }, 'History'));
   const toolbar = formattingToolbar(() => (canEdit() ? state.current?.editor : null), { onTable: () => openTable() });
   function openTable() {
     const c = state.current;
@@ -98,8 +98,8 @@ export async function renderProject(root, projectId) {
 
   const fileLabel = h('nav', { class: 'crumbs', 'aria-label': 'Current file' });
   const syncStatus = h('span', { class: 'sync-status' });
-  const cursorInfo = h('span', { class: 'status-item' });
-  const wordInfo = h('span', { class: 'status-item muted', title: 'Approximate words in the open file only' });
+  const cursorInfo = h('span', { class: 'status-item st-cursor' });
+  const wordInfo = h('span', { class: 'status-item muted st-file', title: 'Approximate words in the open file only' });
   const editorHost = h('div', { class: 'editor-host' });
   const tableChip = h('button', { class: 'status-chip', hidden: true, onclick: () => openTable(), title: 'Open this table in the visual editor' }, icon('table', 13), 'Edit table');
   let fontSize = Number(localStorage.getItem('rootex.fontsize')) || 14;
@@ -119,7 +119,7 @@ export async function renderProject(root, projectId) {
     class: `icon-btn small ${state.spell ? 'on' : ''}`, title: 'Spelling and grammar', 'aria-label': 'Spelling and grammar', 'aria-haspopup': 'menu',
   }, icon('spell', 16));
   spellBtn.addEventListener('click', () => writingMenu(spellBtn));
-  const langChip = h('button', { class: 'status-item status-btn', title: 'Language for spelling and grammar' });
+  const langChip = h('button', { class: 'status-item status-btn st-lang', title: 'Language for spelling and grammar' });
   langChip.addEventListener('click', () => writingMenu(langChip));
   function drawLangChip() {
     const name = LANG_NAMES[project.spellLang] || project.spellLang;
@@ -195,8 +195,8 @@ export async function renderProject(root, projectId) {
     ]);
   });
   const editorTools = h('div', { class: 'pane-tools' },
-    h('button', { class: 'tool-text-btn', title: 'Show this spot in the PDF (or double-click the PDF to jump back here)', onclick: () => syncToPdf(false) }, icon('target', 14), 'Find in PDF'),
-    h('button', { class: 'tool-text-btn', title: 'Tidy up indentation, blank lines and table columns (Shift+Alt+F)', onclick: () => runTidy() }, icon('wand', 14), 'Tidy up'),
+    h('button', { class: 'tool-text-btn', title: 'Show this spot in the PDF (or double-click the PDF to jump back here)', onclick: () => syncToPdf(false) }, icon('target', 14), h('span', { class: 'lbl' }, 'Find in PDF')),
+    h('button', { class: 'tool-text-btn', title: 'Tidy up indentation, blank lines and table columns (Shift+Alt+F)', onclick: () => runTidy() }, icon('wand', 14), h('span', { class: 'lbl' }, 'Tidy up')),
     h('span', { class: 'tool-sep' }),
     spellBtn,
     h('button', {
@@ -212,7 +212,7 @@ export async function renderProject(root, projectId) {
     h('footer', { class: 'status-bar' }, syncStatus, h('span', { class: 'grow' }), tableChip, langChip, wcChip, wordInfo, cursorInfo));
   applyFont();
 
-  const compileBtn = h('button', { class: 'btn primary compile-btn', onclick: () => compile() }, icon('refresh'), h('span', {}, 'Recompile'));
+  const compileBtn = h('button', { class: 'btn primary compile-btn', onclick: () => compile() }, icon('refresh'), h('span', { class: 'lbl' }, 'Recompile'));
   const compileMore = h('button', { class: 'btn primary compile-more', 'aria-label': 'Compile options' }, icon('chevron', 12));
   compileMore.addEventListener('click', () => compileMenu());
   const compileNote = h('span', { class: 'compile-note muted small' });
@@ -394,6 +394,8 @@ export async function renderProject(root, projectId) {
   async function openFile(path) {
     const entry = state.files.find((f) => f.path === path && f.type === 'file');
     if (!entry) return;
+    // On narrow windows only one pane shows: opening a file brings the editor forward.
+    if (matchMedia('(max-width: 900px)').matches && !main.classList.contains('no-preview')) main.classList.add('no-preview');
     closeCurrent();
     localStorage.setItem(`rootex.lastfile.${project.id}`, path);
     tree.update({ active: path });

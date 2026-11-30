@@ -363,14 +363,6 @@ details summary { cursor: pointer; margin: 12px; color: var(--text-muted); font-
 .cm-tooltip-autocomplete > ul > li[aria-selected] .cm-completionDetail { color: rgba(255,255,255,.85); }
 .cm-panels { background: var(--bg-subtle) !important; color: var(--text) !important; border-color: var(--border) !important; }
 
-@media (max-width: 900px) {
-  .ide-main { grid-template-columns: 0 0 1fr 0 0; }
-  .ide-main .side, .ide-main .splitter { display: none; }
-  .ide-main:not(.no-preview) .editor-pane { display: none; }
-  .ide-main:not(.no-preview) { grid-template-columns: 0 0 0 0 1fr; }
-  .toolbar-wrap, .user-name { display: none; }
-  .ide-top .btn span:not(.icon) { display: none; }
-}
 
 /* ---------------------------------------------------------------- table editor */
 .modal-xl { max-width: 1080px; max-height: 90vh; }
@@ -653,3 +645,64 @@ details summary { cursor: pointer; margin: 12px; color: var(--text-muted); font-
 @media (max-width: 760px) { .tg-main, .tg-foot, .tg-layout { grid-template-columns: 1fr; } }
 .tg-layout .radio-card { flex-direction: row; align-items: flex-start; font-weight: normal; }
 .radio-card input[type=radio] { width: auto; flex: none; margin-top: 3px; }
+
+/* ---------------------------------------------------------------- responsive workspace
+   Each pane is pinned to its own grid column, so hiding one never shifts the others. Bars
+   adapt to the width of their own pane (container queries), which also covers dragging the
+   splitters, not only resizing the window. */
+.ide-main > .side { grid-column: 1; }
+.ide-main > .splitter:nth-of-type(1) { grid-column: 2; }
+.ide-main > .editor-pane { grid-column: 3; }
+.ide-main > .splitter:nth-of-type(2) { grid-column: 4; }
+.ide-main > .preview-pane { grid-column: 5; }
+.ide-main > * { grid-row: 1; min-width: 0; }
+.editor-pane, .preview-pane { container-type: inline-size; }
+.pane-bar, .status-bar, .ide-top { min-width: 0; }
+.pane-bar > *, .ide-top > * { flex-shrink: 0; }
+.pane-bar > .crumbs, .pane-bar > .compile-note, .ide-top > .toolbar-wrap, .status-bar > .crumbs { flex-shrink: 1; min-width: 0; }
+.compile-note { flex: 1; }
+/* The format toolbar scrolls sideways instead of being clipped. */
+.toolbar-wrap { justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
+.toolbar-wrap::-webkit-scrollbar { display: none; }
+
+/* Editor pane: drop labels, then less important status items, as it narrows. */
+@container (max-width: 620px) {
+  .pane-tools .lbl, .st-file { display: none; }
+  .pane-tools .tool-text-btn { padding: 0 6px; }
+}
+@container (max-width: 480px) {
+  .st-cursor, .st-lang { display: none; }
+  .pane-tools [aria-label='Smaller text'], .pane-tools [aria-label='Larger text'] { display: none; }
+}
+/* Preview pane */
+@container (max-width: 520px) {
+  .compile-btn .lbl, .compile-note, .zoom-label { display: none; }
+  .compile-btn { padding-inline: 10px; }
+}
+@container (max-width: 380px) {
+  .pdf-zoom > :not(:last-child) { display: none; }
+}
+
+/* Window-level: the top bar */
+@media (max-width: 1200px) {
+  .ide-top .btn .lbl, .user-name { display: none; }
+  .ide-top .btn { padding-inline: 9px; }
+}
+@media (max-width: 1000px) {
+  .ide-top .toolbar-wrap { display: none; }
+  .ide-top .project-title { max-width: none; flex: 1; text-align: left; }
+}
+/* Narrow windows: the side panel plus one main pane (toggle editor/PDF with the layout button). */
+@media (max-width: 900px) {
+  .ide-main { grid-template-columns: min(var(--side-w), 32vw) 6px 0 0 1fr; }
+  .ide-main.no-preview { grid-template-columns: min(var(--side-w), 32vw) 6px 1fr 0 0; }
+  .ide-main > .splitter:nth-of-type(2), .ide-main:not(.no-preview) > .editor-pane { display: none; }
+}
+/* Phones: one pane at a time. */
+@media (max-width: 640px) {
+  .ide-main, .ide-main.no-preview { grid-template-columns: 0 0 0 0 1fr; }
+  .ide-main.no-preview { grid-template-columns: 0 0 1fr 0 0; }
+  .ide-main > .side, .ide-main > .splitter { display: none; }
+  .ide-top { gap: 4px; padding: 0 6px; }
+  .ide-top .presence, .ide-logo { display: none; }
+}
