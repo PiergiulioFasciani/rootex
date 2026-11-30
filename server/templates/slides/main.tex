@@ -1,0 +1,64 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usepackage[T1]{fontenc}
+\setbeamertemplate{navigation symbols}{}
+
+\title{Presentation title}
+\subtitle{A subtitle}
+\author{Your Name}
+\institute{Your institution}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\section{Introduction}
+
+\begin{frame}{The question}
+  \begin{itemize}[<+->]
+    \item What we want to know
+    \item Why it matters
+    \item What we find
+  \end{itemize}
+  \note{Speaker notes go here: only you see them in presenter mode.}
+\end{frame}
+
+\section{Results}
+
+\begin{frame}{Two sides}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Before}
+      \begin{itemize}
+        \item A first observation
+        \item A second one
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \textbf{After}
+      \begin{itemize}
+        \item What changed
+        \item By how much
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The model}
+  \begin{equation*}
+    y_{i} = \alpha + \beta x_{i} + \varepsilon_{i}
+  \end{equation*}
+  \begin{alertblock}{Main result}
+    $\beta$ is positive and large.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering\Huge Thank you!
+\end{frame}
+
+\end{document}

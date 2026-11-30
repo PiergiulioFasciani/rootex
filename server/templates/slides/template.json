@@ -1,0 +1,9 @@
+{
+  "name": "Presentation (slides)",
+  "category": "general",
+  "order": 3,
+  "official": false,
+  "splittable": false,
+  "requires": ["beamer.cls"],
+  "description": "Beamer slides: a title slide, sections, points that appear on click, two columns, an equation and speaker notes. Open the Slides tab to work on it like a slide deck."
+}

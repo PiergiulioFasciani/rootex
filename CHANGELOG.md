@@ -26,6 +26,13 @@ All notable changes to RooTeX are listed here. Versions follow [semantic version
   and label; lay them out in line, as a floating figure (with placement), or with text
   wrapping; combine several into panels (a), (b)… An **Edit image** chip reopens existing
   figures, including hand-written ones (code the dialog doesn't understand is kept).
+- **Slides studio** for Beamer presentations: a Slides tab with thumbnails of every slide
+  (grouped by section; drag to reorder, duplicate, rename, delete), new slides from nine
+  layouts, the current slide compiled on its own in about a second with a step-by-step view of
+  its animations, a theme gallery (Beamer theme, colours, fonts, aspect ratio) that previews
+  your own slide, an Animations panel that explains and edits overlays ("appears from click
+  2"), and presenting full screen or with a presenter view (next slide, notes, timer) and the
+  slides in a second window. A new "Presentation (slides)" template.
 - **Comments:** select text and comment on it (Ctrl+Alt+M); threads with replies, resolve and
   reopen; highlights follow the text as it changes. Replies are emailed to the people taking
   part, with a link straight to the discussion.

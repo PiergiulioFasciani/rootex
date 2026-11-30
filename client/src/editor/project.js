@@ -11,6 +11,7 @@ import { openTableEditor, findTableAt } from './table-editor.js';
 import { openFigureEditor } from './figure-editor.js';
 import { ProjectSearch } from './project-search.js';
 import { ReviewPanel } from './review-panel.js';
+import { SlidesPanel } from './slides.js';
 import { findFigureAt } from './figure-latex.js';
 import { historyDialog } from './history.js';
 import { splitDialog } from './split.js';
@@ -302,6 +303,8 @@ export async function renderProject(root, projectId) {
   const compileNote = h('span', { class: 'compile-note muted small' });
   const pdfTabBtn = h('button', { class: 'ptab active', onclick: () => showPreviewTab('pdf') }, 'PDF');
   const issuesTabBtn = h('button', { class: 'ptab', onclick: () => showPreviewTab('issues') }, 'Issues');
+  const slidesTabBtn = h('button', { class: 'ptab', hidden: true, onclick: () => showPreviewTab('slides') }, 'Slides');
+  const slidesHost = h('div', { class: 'slides-host', hidden: true });
   const pdfHost = h('div', { class: 'pdf-host' });
   const issuesHost = h('div', { class: 'issues', hidden: true });
   const viewer = new PdfViewer(pdfHost);
@@ -310,10 +313,10 @@ export async function renderProject(root, projectId) {
       h('div', { class: 'split-btn' }, compileBtn, compileMore),
       compileNote,
       h('div', { class: 'grow' }),
-      h('div', { class: 'ptabs' }, pdfTabBtn, issuesTabBtn),
+      h('div', { class: 'ptabs' }, slidesTabBtn, pdfTabBtn, issuesTabBtn),
       viewer.controls,
       h('a', { class: 'icon-btn', href: `/api/projects/${project.id}/output/pdf?download=1`, title: 'Download PDF', 'aria-label': 'Download PDF' }, icon('download'))),
-    pdfHost, issuesHost);
+    pdfHost, slidesHost, issuesHost);
 
   const split1 = h('div', { class: 'splitter', role: 'separator', 'aria-label': 'Resize file panel' });
   const split2 = h('div', { class: 'splitter', role: 'separator', 'aria-label': 'Resize preview' });
@@ -452,7 +455,7 @@ export async function renderProject(root, projectId) {
       case 'compiled':
         if (msg.by.id !== me.id) {
           compileNote.textContent = `Updated by ${msg.by.name}`;
-          if (msg.pdf) viewer.load(pdfUrl(msg.ts));
+          if (msg.pdf) { state.lastResult = { ...(state.lastResult || {}), ts: msg.ts }; viewer.load(pdfUrl(msg.ts)); refreshSlides(); }
         }
         break;
       case 'kicked':
@@ -561,7 +564,11 @@ export async function renderProject(root, projectId) {
         onCompile: () => compile(),
         onLocalEdit: () => onLocalEdit(),
         onImageFiles: (files) => openFigure(files),
-        onUpdate: (view, docChanged) => { updateStatus(view, docChanged); if (sideTab === 'review') scheduleReviewDraw(); },
+        onUpdate: (view, docChanged) => {
+          updateStatus(view, docChanged);
+          if (sideTab === 'review') scheduleReviewDraw();
+          if (path === project.mainFile && !slidesTabBtn.hidden) slides.onEdit(view, docChanged);
+        },
       });
       if (current.pendingLine) current.editor.gotoLine(current.pendingLine, current.pendingCol || 0, current.pendingLength || 0);
       current.editor.view.focus();
@@ -756,6 +763,7 @@ export async function renderProject(root, projectId) {
       // The viewer keeps its scroll position; jumping to the cursor happens only on request (Find in PDF).
       if (result.pdf) await viewer.load(pdfUrl(result.ts));
       if (!result.pdf) showPreviewTab('issues');
+      else refreshSlides();
       compileNote.textContent = result.status === 'success' ? '' : result.status === 'error' ? `${errs} error${errs === 1 ? '' : 's'}` : 'Failed';
       loadSymbols();
     } catch (err) {
@@ -801,9 +809,46 @@ export async function renderProject(root, projectId) {
   function showPreviewTab(tab) {
     pdfTabBtn.classList.toggle('active', tab === 'pdf');
     issuesTabBtn.classList.toggle('active', tab === 'issues');
+    slidesTabBtn.classList.toggle('active', tab === 'slides');
     pdfHost.hidden = tab !== 'pdf';
     issuesHost.hidden = tab !== 'issues';
+    slidesHost.hidden = tab !== 'slides';
     viewer.controls.hidden = tab !== 'pdf';
+    state.previewTab = tab;
+    if (tab === 'slides') slides.show(); else slides.hide();
+  }
+
+  // ------------------------------------------------------------------ slides studio (Beamer)
+  const mainView = () => (state.current?.path === project.mainFile ? state.current.editor?.view || null : null);
+  const slides = new SlidesPanel(slidesHost, {
+    projectId: project.id,
+    mainFile: () => project.mainFile,
+    canEdit: () => canEdit(),
+    text: () => mainView()?.state.doc.toString() ?? null,
+    view: mainView,
+    openMain: async () => {
+      if (!mainView()) await openFile(project.mainFile);
+      for (let i = 0; i < 40 && !mainView(); i++) await new Promise((r) => setTimeout(r, 100));
+      return mainView();
+    },
+    jumpToLine: (line) => jumpTo(project.mainFile, line, 0, 0),
+    selectRange: async (from, to) => {
+      const view = await slides.ctx.openMain();
+      if (!view) return;
+      view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true });
+      view.focus();
+    },
+    images: () => state.files.filter((f) => f.type === 'file' && /\.(png|jpe?g|pdf|eps)$/i.test(f.path)).map((f) => f.path),
+    compile: () => compile(),
+    pdfUrl: () => pdfUrl(state.lastResult?.ts),
+  });
+  /** Show the Slides tab when the main document is a Beamer presentation. */
+  async function refreshSlides({ open = false } = {}) {
+    const beamer = await slides.onCompiled().catch(() => false);
+    const was = !slidesTabBtn.hidden;
+    slidesTabBtn.hidden = !beamer;
+    if (!beamer && state.previewTab === 'slides') showPreviewTab('pdf');
+    if (beamer && (open || !was)) showPreviewTab('slides');
   }
 
   function togglePreview() {
@@ -947,7 +992,7 @@ export async function renderProject(root, projectId) {
   loadOutline();
   api.get(`/api/projects/${project.id}/chat`).then(({ messages }) => chat.setMessages(messages)).catch(() => {});
   // Show the last PDF straight away if there is one; otherwise compile once.
-  viewer.load(pdfUrl()).then((ok) => { if (!ok) compile(); });
+  viewer.load(pdfUrl()).then((ok) => { if (!ok) compile(); else refreshSlides({ open: true }); });
 
   return () => {
     state.destroyed = true;

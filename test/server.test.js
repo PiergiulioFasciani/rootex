@@ -466,3 +466,33 @@ test('review: comments, and reviewers can only suggest', async () => {
   threads = (await alice.call('GET', `/api/projects/${p}/comments`)).data.threads;
   assert.equal(threads.length, 1);
 });
+
+test('slides: frames map to PDF pages; one slide compiles on its own', { timeout: 120_000 }, async () => {
+  const p = (await alice.call('POST', '/api/projects', { name: 'Talk', template: 'slides' })).data.project.id;
+  assert.equal((await alice.call('POST', `/api/projects/${p}/compile`, {})).data.status, 'success');
+  const map = (await alice.call('GET', `/api/projects/${p}/slides/map`)).data;
+  assert.equal(map.beamer, true);
+  // title, three points one by one, a pause, one slide, one slide
+  assert.deepEqual(map.frames.map((f) => f.pages), [[1, 1], [2, 4], [5, 6], [7, 7], [8, 8]]);
+  assert.equal(map.frames[1].title, 'The question');
+  assert.match(map.frames[1].notes[0], /Speaker notes/);
+
+  const one = await alice.call('POST', `/api/projects/${p}/slides/preview`, { index: 1 });
+  assert.equal(one.status, 200);
+  assert.equal(Buffer.from(one.data).subarray(0, 5).toString(), '%PDF-');
+  const themed = await alice.call('POST', `/api/projects/${p}/slides/preview`, { index: 2, design: { theme: 'Warsaw', color: 'beaver', aspect: '43' } });
+  assert.equal(themed.status, 200);
+  assert.equal((await alice.call('POST', `/api/projects/${p}/slides/preview`, { index: 0, design: { theme: '../x' } })).status, 400);
+  assert.equal((await alice.call('POST', `/api/projects/${p}/slides/preview`, { index: 99 })).status, 404);
+
+  const themes = (await alice.call('GET', '/api/beamer/themes')).data;
+  assert.ok(themes.themes.find((t) => t.name === 'Madrid').available);
+  const sample = await alice.call('GET', '/api/beamer/sample?theme=Madrid&color=beaver');
+  assert.equal(Buffer.from(sample.data).subarray(0, 5).toString(), '%PDF-');
+  assert.equal((await alice.call('GET', '/api/beamer/sample?theme=Nope&color=default')).status, 400);
+
+  // a paper is not a presentation
+  const paper = (await alice.call('POST', '/api/projects', { name: 'Paper', template: 'blank' })).data.project.id;
+  await alice.call('POST', `/api/projects/${paper}/compile`, {});
+  assert.equal((await alice.call('GET', `/api/projects/${paper}/slides/map`)).data.beamer, false);
+});

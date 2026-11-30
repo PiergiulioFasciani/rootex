@@ -27,6 +27,7 @@
 - **Images without the LaTeX:** drop, paste or upload an image, or pick one from the project, then set its size, rotation, mirroring, crop (by dragging on the picture), border, caption and label, and choose how it sits: in line with the text, as a numbered figure, or with text wrapping around it. Several images become panels (a), (b), … of one figure. Place the cursor in an existing figure and click **Edit image** to change it.
 - **Templates:** a plain article, and journal templates that compile cleanly out of the box — economics (*American Economic Review*, *AER: Insights*, *QJE*, *Econometrica*, *JPE*), political science and psychology (*APSR*, APA 7), physics and astronomy (Physical Review/REVTeX, AAS/ApJ, MNRAS), computer science (IEEE, ACM, Springer LNCS) and publishers (Elsevier, Nature-style). Official classes are used where TeX Live has them; the others follow each journal's published submission rules, including word-count presets (e.g. AER: Insights's 7,000-word rule). Choose **one file** or **one file per section** when you create a project.
 - **Review like in Word:** select a passage and comment on it; discussions have replies, can be resolved and reopened, and follow the text as it is edited. Switch to **Suggesting** and your edits are tracked (insertions in green, deletions struck through) for an editor to accept or reject one by one or all at once. Reviewers can only suggest — enforced on the server, not just in the browser. Replies are emailed to the people in the discussion.
+- **Slides like PowerPoint, on Beamer:** when the main document is a Beamer presentation, a **Slides** tab shows every slide as a thumbnail, grouped by section. Drag to reorder; duplicate, rename or delete from the slide's menu; add slides from layouts (title, section, points, two columns, image and text, full image, table, equation, quote). The slide you're editing is previewed on its own in about a second, step by step through its animations. Pick a theme from a gallery of real previews, with colours, fonts and slide shape, and see your own slide in it before applying. The **Animations** panel lists what appears on which click (`\pause`, `\only`, `\uncover`, `\item<2->`…) and changes it. **Present** full screen, or in **presenter view** with the next slide, your `\note{}`s and a timer while the slides play in a second window. All of it edits ordinary Beamer code, so hand-written frames keep working and anything RooTeX doesn't understand is left alone.
 - **Search the whole project** (Ctrl+Shift+F): match case, whole words or regular expressions, results grouped by file with their context, and replace one match, one file or everything (a snapshot is kept first, so it can be undone).
 - **Editor comforts:** LaTeX highlighting; autocompletion for commands, environments, `\ref{}` labels, `\cite{}` keys and file names; a Word-style formatting toolbar; Ctrl+S to compile; optional auto-compile.
 - **Multi-file projects** with folders, drag-and-drop uploads, images, `.bib` files, a "main document" setting, zip import/export, and project copies.
@@ -190,12 +191,17 @@ server/
   history.js    snapshots and restore;  synctex.js  PDF ↔ source;  outline.js  document outline
   wordcount.js  the latexwc word-count engine (JS port, tested against the Python original)
   writing.js    word-count API, personal dictionary, document language, LanguageTool proxy
+  comments.js   comment threads;  search.js  project-wide search;  mail.js  email and one-time links
+  slides.js     slide ↔ PDF page map, single-slide previews, theme samples
+shared/
+  beamer.js     reading and editing Beamer source (used by both server and browser)
 client/src/
-  editor/       CodeMirror 6 editor, file tree, pdf.js viewer, toolbar, completions, share dialog
+  editor/       CodeMirror 6 editor, file tree, pdf.js viewer, toolbar, completions, share dialog,
+                review (suggestions, comments), slides studio and presenter
   pages/        sign-in, dashboard, admin, join-by-link
 ```
 
-**Data on disk:** each project has a `files/` folder holding plain files (what gets compiled and zipped), a `ydocs/` folder with the CRDT state, a `build/` folder for latexmk, and an `output/` folder for the last PDF and log. Because sources are plain files, you can back them up, inspect them or migrate them without RooTeX.
+**Data on disk:** each project has a `files/` folder holding plain files (what gets compiled and zipped), a `ydocs/` folder with the CRDT state, a `build/` folder for latexmk, a `preview/` folder for single-slide previews, and an `output/` folder for the last PDF and log. Because sources are plain files, you can back them up, inspect them or migrate them without RooTeX.
 
 **Stack:** Node 22, Express 5, `ws`, Yjs, SQLite via `node:sqlite`, CodeMirror 6, pdf.js and esbuild. No front-end framework: the client is plain JavaScript modules, which keeps the barrier for contributors low.
 
@@ -203,12 +209,11 @@ client/src/
 
 ## Roadmap
 
-RooTeX 0.1 covers writing together, compiling, history, proofreading and word counts. Next, roughly in this order:
+RooTeX 0.2 covers writing together, compiling, history, proofreading, word counts, review (comments and suggestions) and slides. Next, roughly in this order:
 
-1. **Slides studio:** Beamer presentations handled like PowerPoint — a slide sorter, new slides from layouts, theme picker, animations shown as "appears on click 2", and presenter mode — over ordinary Beamer code.
-2. **Easier for Word users:** a visual editing mode over the same LaTeX, equation previews, and more templates (theses, CVs).
-3. **Bridges:** DOCX import and export (via Pandoc), DOI lookup and Zotero, Git sync (RooTeX as a Git remote, and pushing to GitHub/GitLab/Codeberg), @mentions and notifications.
-4. **Bigger installations:** university single sign-on (OIDC/SAML), storage quotas, and running across several machines.
+1. **Easier for Word users:** a visual editing mode over the same LaTeX, equation previews, and more templates (theses, CVs).
+2. **Bridges:** DOCX import and export (via Pandoc), DOI lookup and Zotero, Git sync (RooTeX as a Git remote, and pushing to GitHub/GitLab/Codeberg), @mentions and notifications.
+3. **Bigger installations:** university single sign-on (OIDC/SAML), storage quotas, and running across several machines.
 
 Every integration is configured by whoever runs the server; RooTeX never depends on a central service. Ideas and help are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 

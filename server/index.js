@@ -5,11 +5,12 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { config } from './config.js';
+import { themeList, themeSample } from './slides.js';
 import { previewPath } from './fonts.js';
 import { mailAdminRouter } from './mail.js';
 import { db, now } from './db.js';
 import { HttpError } from './util.js';
-import { authRouter, attachUser, csrfGuard, userFromCookieHeader, purgeExpiredSessions } from './auth.js';
+import { authRouter, attachUser, csrfGuard, userFromCookieHeader, purgeExpiredSessions, requireUser } from './auth.js';
 import { projectsRouter, joinRouter, getMembership } from './projects.js';
 import { adminRouter } from './admin.js';
 import { meRouter, grammarAdminRouter, grammarConfig } from './writing.js';
@@ -52,6 +53,12 @@ app.get('/api/fonts/:id/preview', (req, res) => {
   if (!file) return res.status(404).end();
   res.set('Cache-Control', 'public, max-age=604800');
   res.type(file.endsWith('.ttf') ? 'font/ttf' : 'font/otf').sendFile(file);
+});
+app.get('/api/beamer/themes', requireUser, async (_req, res) => res.json(await themeList()));
+app.get('/api/beamer/sample', requireUser, async (req, res) => {
+  const file = await themeSample(String(req.query.theme), String(req.query.color || 'default'));
+  res.set('Cache-Control', 'private, max-age=604800');
+  res.type('application/pdf').sendFile(file);
 });
 app.get('/api/about', (_req, res) => res.json({ name: 'RooTeX', version: config.version, license: 'AGPL-3.0-or-later', sourceUrl: config.sourceUrl }));
 app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));

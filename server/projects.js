@@ -22,6 +22,7 @@ import {
   takeSnapshot, noteActivity, listSnapshots, currentManifest, getSnapshot, previousSnapshot, compareManifests, readBlob, restoreSnapshot,
 } from './history.js';
 import { forwardSearch, reverseSearch } from './synctex.js';
+import { slideMap, previewFrame } from './slides.js';
 import { buildOutline } from './outline.js';
 import { CATEGORIES, getTemplate, listTemplates, materialize } from './templates.js';
 import { analysePreamble, applyPreamble } from './preamble.js';
@@ -647,6 +648,21 @@ projectsRouter.post('/:id/grammar', async (req, res) => {
 projectsRouter.get('/:id/outline', (req, res) => {
   const { project } = load(req, 'viewer');
   res.json({ outline: buildOutline(project.id, project.main_file), mainFile: project.main_file });
+});
+
+// ------------------------------------------------------------------ slides studio
+projectsRouter.get('/:id/slides/map', async (req, res) => {
+  const { project } = load(req, 'viewer');
+  res.json(await slideMap(project));
+});
+
+projectsRouter.post('/:id/slides/preview', async (req, res) => {
+  const { project } = load(req, 'viewer');
+  const { pdf, errors } = await previewFrame(project, { index: Number(req.body.index) || 0, design: req.body.design || {} });
+  if (!pdf) return res.status(422).json({ errors });
+  res.set('X-Rootex-Errors', encodeURIComponent(JSON.stringify(errors)));
+  res.set('Cache-Control', 'no-store');
+  res.type('application/pdf').send(pdf);
 });
 
 projectsRouter.get('/:id/sync/pdf', async (req, res) => {

@@ -16,9 +16,8 @@ const cacheDir = path.join(config.dataDir, 'cache', 'texmf-var');
 fs.mkdirSync(cacheDir, { recursive: true });
 
 /** Mirror the source tree into the build dir, keeping aux files but removing deleted sources. */
-function syncSources(projectId) {
+export function syncSources(projectId, dst = buildDir(projectId)) {
   const src = filesDir(projectId);
-  const dst = buildDir(projectId);
   fs.mkdirSync(dst, { recursive: true });
   const manifestPath = path.join(dst, '.rootex-sources.json');
   let previous = [];
@@ -91,17 +90,21 @@ function runProcess(cmd, args, opts, timeoutMs, onTimeout) {
   });
 }
 
-async function runLatexmk(projectId, engine, mainFile) {
-  const cwd = buildDir(projectId);
-  const args = latexmkArgs(engine, mainFile);
-  const timeoutMs = config.compileTimeoutSec * 1000;
+function runLatexmk(projectId, engine, mainFile) {
+  return runTool({ cwd: buildDir(projectId), hostCwd: config.hostDataDir && path.join(config.hostDataDir, 'projects', projectId, 'build'), name: projectId }, 'latexmk', latexmkArgs(engine, mainFile));
+}
 
+export const TEX_PROGRAMS = { pdflatex: 'pdflatex', xelatex: 'xelatex', lualatex: 'lualatex' };
+
+/**
+ * Run a TeX program in `cwd`, directly or in a throwaway container (with `hostCwd`, the same
+ * folder as the Docker host sees it, when RooTeX itself runs in Docker).
+ */
+export function runTool({ cwd, hostCwd, name: label, timeoutMs = config.compileTimeoutSec * 1000 }, cmd, args) {
   if (config.sandbox === 'docker') {
-    const hostBuild = config.hostDataDir
-      ? path.join(config.hostDataDir, 'projects', projectId, 'build')
-      : cwd;
+    const hostBuild = hostCwd || cwd;
     const hostCache = config.hostDataDir ? path.join(config.hostDataDir, 'cache', 'texmf-var') : cacheDir;
-    const name = `rootex-compile-${projectId}-${crypto.randomBytes(4).toString('hex')}`;
+    const name = `rootex-compile-${String(label).replace(/[^\w-]/g, '')}-${crypto.randomBytes(4).toString('hex')}`;
     const uid = process.getuid?.() ?? 1000;
     const gid = process.getgid?.() ?? 1000;
     const dockerArgs = [
@@ -114,7 +117,7 @@ async function runLatexmk(projectId, engine, mainFile) {
       '-w', '/compile',
       '-e', 'HOME=/compile', '-e', 'TEXMFVAR=/texmf-var',
       ...Object.entries(texEnv).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
-      '--entrypoint', 'latexmk',
+      '--entrypoint', cmd,
       config.compileImage,
       ...args,
     ];
@@ -123,7 +126,7 @@ async function runLatexmk(projectId, engine, mainFile) {
     });
   }
 
-  return runProcess('latexmk', args, {
+  return runProcess(cmd, args, {
     cwd,
     env: { ...process.env, ...texEnv, HOME: cwd, TEXMFVAR: cacheDir },
   }, timeoutMs);
