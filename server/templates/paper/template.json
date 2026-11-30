@@ -1,0 +1,7 @@
+{
+  "name": "Article",
+  "category": "general",
+  "order": 2,
+  "official": false,
+  "description": "A general paper: title, abstract, sections, a theorem, a table and a bibliography."
+}

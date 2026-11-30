@@ -1,0 +1,11 @@
+{
+  "name": "Econometrica",
+  "category": "economics",
+  "order": 23,
+  "description": "12-pt, 1.5 spacing, 1.25-inch margins, title page with a 150-word abstract and keywords.",
+  "guidelines": "https://www.econometricsociety.org/publications/econometrica/information-authors/instructions-submitting-articles",
+  "official": false,
+  "requires": [
+    "ecta.bst"
+  ]
+}

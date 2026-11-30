@@ -1,0 +1,73 @@
+% IEEE conference paper with the official IEEEtran class from TeX Live.
+% For a journal article use \documentclass[journal]{IEEEtran} instead.
+% Check your conference's page limit and whether reviewing is double-blind.
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+
+\begin{document}
+
+\title{The Title of Your Paper}
+
+\author{
+\IEEEauthorblockN{First Author}
+\IEEEauthorblockA{Department, University\\City, Country\\first@example.org}
+\and
+\IEEEauthorblockN{Second Author}
+\IEEEauthorblockA{Company\\City, Country\\second@example.org}
+}
+
+\maketitle
+
+\begin{abstract}
+Write the abstract here.
+\end{abstract}
+
+\begin{IEEEkeywords}
+first keyword, second keyword, third keyword
+\end{IEEEkeywords}
+
+\section{Introduction}\label{sec:intro}
+
+Say what problem you address, why it matters, and what you contribute. Cite related work
+like this~\cite{bcs1957,shannon1948}.
+
+\section{Methods}\label{sec:methods}
+
+Describe the setup, the model or the experiment. Number the equations you refer to:
+\begin{equation}
+  H(X) = -\sum_{i} p_i \log_2 p_i .
+  \label{eq:entropy}
+\end{equation}
+
+\section{Results}\label{sec:results}
+
+Present the results; Table~\ref{tab:results} shows the layout for a table.
+
+\begin{table}[t]
+  \centering
+  \caption{Example results.}\label{tab:results}
+  \begin{tabular}{lcc}
+    \toprule
+    Method   & Accuracy & Time (s) \\
+    \midrule
+    Baseline & 0.81     & 12.4     \\
+    Ours     & 0.87     & 9.8      \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion}\label{sec:conclusion}
+
+Summarise the findings and the next steps.
+
+\section*{Acknowledgment}
+
+Acknowledge funding and help here.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

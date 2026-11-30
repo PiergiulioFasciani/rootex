@@ -1,0 +1,11 @@
+{
+  "name": "American Economic Review",
+  "category": "economics",
+  "order": 20,
+  "description": "Author–date references, Roman-numeral sections, 100-word abstract, JEL codes, anonymous switch for review.",
+  "guidelines": "https://www.aeaweb.org/journals/aer/submissions",
+  "official": false,
+  "requires": [
+    "aer.bst"
+  ]
+}

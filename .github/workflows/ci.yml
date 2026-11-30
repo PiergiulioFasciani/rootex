@@ -21,12 +21,13 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install TeX Live (for the compile and SyncTeX tests)
+      - name: Install TeX Live (compile, SyncTeX and template tests)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra \
-            texlive-fonts-recommended lmodern
+            texlive-fonts-recommended texlive-publishers texlive-science texlive-bibtex-extra \
+            texlive-plain-generic biber lmodern
 
       - run: npm ci
       - run: npm run build

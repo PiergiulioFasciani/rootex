@@ -10,7 +10,8 @@ RUN npm run build && npm prune --omit=dev
 FROM node:22-bookworm-slim
 
 # A broad TeX Live selection (~2 GB) that covers most academic papers, theses and
-# journal classes. Build with --build-arg TEXLIVE=texlive-full for everything (~5 GB).
+# journal classes. The ACM template also needs texlive-fonts-extra (Libertine fonts, ~1 GB);
+# build with --build-arg TEXLIVE=texlive-full for everything (~5 GB).
 ARG TEXLIVE="texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
   texlive-science texlive-bibtex-extra texlive-pictures texlive-publishers texlive-xetex \
   texlive-luatex texlive-lang-european texlive-lang-italian texlive-lang-french \

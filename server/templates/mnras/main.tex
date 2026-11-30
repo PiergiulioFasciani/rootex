@@ -1,0 +1,65 @@
+% Monthly Notices of the Royal Astronomical Society, with the official mnras class from TeX Live.
+% MNRAS uses British English; RooTeX's spelling checker is preset to English (UK).
+% Class guide: https://ctan.org/pkg/mnras
+\documentclass[fleqn, usenatbib]{mnras}
+\usepackage[T1]{fontenc}
+% For Times fonts, as in the printed journal, add: \usepackage{newtxtext, newtxmath}
+\usepackage{graphicx}
+\usepackage{amsmath}
+
+\title[Short title]{The title of your paper}
+
+\author[F. Author et al.]{
+First Author,$^{1}$\thanks{E-mail: first@example.org}
+Second Author$^{2}$
+\\
+$^{1}$Department of Physics and Astronomy, University, City, Postcode, Country\\
+$^{2}$Observatory, City, Country
+}
+
+\date{Accepted XXX. Received YYY; in original form ZZZ}
+\pubyear{2026}
+
+\begin{document}
+\label{firstpage}
+\pagerange{\pageref{firstpage}--\pageref{lastpage}}
+\maketitle
+
+\begin{abstract}
+Write the abstract here: one paragraph of at most 250 words.
+\end{abstract}
+
+\begin{keywords}
+keyword1 -- keyword2 -- keyword3
+\end{keywords}
+
+\section{Introduction}
+
+Say what you study and why. Cite related work as \citet{bcs1957} or \citep{shannon1948}.
+
+\section{Methods}
+
+Describe the observations, simulations or models.
+
+\section{Results}
+
+Present the results.
+
+\section{Conclusions}
+
+Summarise the findings.
+
+\section*{Acknowledgements}
+
+Acknowledge funding and help here.
+
+\section*{Data Availability}
+
+Say where the data underlying this article can be found.
+
+\bibliographystyle{mnras}
+\bibliography{references}
+
+\bsp
+\label{lastpage}
+\end{document}

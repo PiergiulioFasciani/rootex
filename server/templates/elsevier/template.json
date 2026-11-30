@@ -1,0 +1,12 @@
+{
+  "official": true,
+  "splittable": true,
+  "name": "Elsevier journal (elsarticle)",
+  "category": "multidisciplinary",
+  "order": 60,
+  "description": "The official elsarticle class used by most Elsevier journals, with numbered or author–year references.",
+  "guidelines": "https://ctan.org/pkg/elsarticle",
+  "requires": [
+    "elsarticle.cls"
+  ]
+}

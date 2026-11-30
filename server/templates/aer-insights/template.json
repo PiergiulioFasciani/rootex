@@ -1,0 +1,24 @@
+{
+  "name": "AER: Insights",
+  "category": "economics",
+  "order": 21,
+  "description": "AER layout with the word count preset to the Insights rules: 7,000 words, minus 200 per exhibit.",
+  "guidelines": "https://www.aeaweb.org/journals/aeri/submissions",
+  "official": false,
+  "wordCount": {
+    "counted": [
+      "text",
+      "list",
+      "quote",
+      "theorem",
+      "heading",
+      "footnote",
+      "word",
+      "number"
+    ],
+    "limit": 7000
+  },
+  "requires": [
+    "aer.bst"
+  ]
+}

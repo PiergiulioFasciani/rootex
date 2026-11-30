@@ -1,0 +1,12 @@
+{
+  "official": false,
+  "splittable": true,
+  "name": "Nature-style article",
+  "category": "multidisciplinary",
+  "order": 61,
+  "description": "A generic layout in the style of Nature research articles: summary paragraph, Methods, numbered superscript references.",
+  "guidelines": "https://www.nature.com/nature/for-authors",
+  "requires": [
+    "naturemag.bst"
+  ]
+}

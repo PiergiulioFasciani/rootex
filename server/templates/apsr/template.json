@@ -1,0 +1,33 @@
+{
+  "name": "American Political Science Review",
+  "category": "social",
+  "order": 30,
+  "official": false,
+  "description": "Title page with abstract, anonymized manuscript, APSA author–date style; word count includes everything, as APSA counts.",
+  "guidelines": "https://www.cambridge.org/core/journals/american-political-science-review/information/author-instructions/preparing-your-materials",
+  "wordCount": {
+    "counted": [
+      "text",
+      "list",
+      "quote",
+      "theorem",
+      "heading",
+      "title",
+      "abstract",
+      "footnote",
+      "table_header",
+      "table_cell",
+      "table_caption",
+      "table_other",
+      "figure_caption",
+      "figure_other",
+      "caption_other",
+      "bibliography",
+      "word",
+      "number"
+    ]
+  },
+  "requires": [
+    "apsr.bst"
+  ]
+}

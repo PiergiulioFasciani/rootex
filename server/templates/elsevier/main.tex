@@ -1,0 +1,83 @@
+% Elsevier journals with the official elsarticle class from TeX Live.
+% Layouts: preprint (single column, for submission), review (double spaced),
+%   1p / 3p / 5p (journal-like one- or two-column).
+% References: elsarticle-num (numbered, shown here) or elsarticle-harv (author–year; then
+%   add the "authoryear" class option).
+\documentclass[preprint, 12pt]{elsarticle}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\journal{Name of the Journal}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{The Title of Your Article}
+
+\author[inst1]{First Author\corref{cor1}}
+\ead{first@example.org}
+\cortext[cor1]{Corresponding author.}
+\author[inst2]{Second Author}
+
+\affiliation[inst1]{organization={Department, University},
+            city={City},
+            country={Country}}
+\affiliation[inst2]{organization={Institute},
+            city={City},
+            country={Country}}
+
+\begin{abstract}
+Write the abstract here.
+\end{abstract}
+
+\begin{keyword}
+first keyword \sep second keyword \sep third keyword
+\end{keyword}
+
+\end{frontmatter}
+
+\section{Introduction}\label{sec:intro}
+
+Say what problem you address, why it matters, and what you contribute. Cite related work
+like this~\cite{bcs1957,shannon1948}.
+
+\section{Methods}\label{sec:methods}
+
+Describe the setup, the model or the experiment. Number the equations you refer to:
+\begin{equation}
+  H(X) = -\sum_{i} p_i \log_2 p_i .
+  \label{eq:entropy}
+\end{equation}
+
+\section{Results}\label{sec:results}
+
+Present the results; Table~\ref{tab:results} shows the layout for a table.
+
+\begin{table}[t]
+  \centering
+  \caption{Example results.}\label{tab:results}
+  \begin{tabular}{lcc}
+    \toprule
+    Method   & Accuracy & Time (s) \\
+    \midrule
+    Baseline & 0.81     & 12.4     \\
+    Ours     & 0.87     & 9.8      \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion}\label{sec:conclusion}
+
+Summarise the findings and the next steps.
+
+\section*{Acknowledgements}
+
+Acknowledge funding and help here.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

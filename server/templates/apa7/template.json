@@ -1,0 +1,13 @@
+{
+  "name": "APA 7th edition (psychology)",
+  "category": "social",
+  "order": 31,
+  "official": false,
+  "description": "The apa7 class with APA-style references: manuscript, student-paper or journal layouts.",
+  "guidelines": "https://apastyle.apa.org",
+  "requires": [
+    "apa7.cls",
+    "apa.bbx"
+  ],
+  "splittable": true
+}

@@ -1,0 +1,74 @@
+% A generic layout in the style of Nature research articles. This is not an official template:
+% Nature accepts manuscripts in any reasonable format at first submission. Check the
+% journal's current requirements for length, figures and statements:
+%   https://www.nature.com/nature/for-authors
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx, booktabs}
+\usepackage[super, sort&compress, comma]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\title{\textbf{The title of your article}}
+\author{First Author$^{1}$ \and Second Author$^{2}$\\[4pt]
+  \small $^{1}$Department, University, City, Country. $^{2}$Institute, City, Country.}
+\date{}
+
+\begin{document}
+\maketitle
+
+% The summary paragraph: unreferenced, for a broad audience.
+\noindent\textbf{Write a summary paragraph here: the background, the question, what you
+did, what you found and why it matters, in language a scientist from another field can follow.}
+
+\bigskip
+\noindent Begin the main text here. Citations appear as superscript numbers in order of
+appearance\cite{bcs1957}, and several are compressed into ranges\cite{shannon1948,knuth1984,lamport1994}.
+
+\section*{Results}
+
+\subsection*{A first finding}
+
+Describe the first result.
+
+\subsection*{A second finding}
+
+Describe the second result.
+
+\section*{Discussion}
+
+Interpret the results and place them in context.
+
+\bibliographystyle{naturemag}
+\bibliography{references}
+
+\section*{Methods}
+
+Describe the methods in enough detail for others to reproduce the work.
+
+\section*{Data availability}
+
+Say where the data supporting the findings can be found.
+
+\section*{Code availability}
+
+Say where the code can be found.
+
+\section*{Acknowledgements}
+
+Acknowledge funding and help here.
+
+\section*{Author contributions}
+
+Describe who did what.
+
+\section*{Competing interests}
+
+The authors declare no competing interests.
+
+\end{document}

@@ -1,0 +1,11 @@
+{
+  "name": "Journal of Political Economy",
+  "category": "economics",
+  "order": 24,
+  "description": "Double-spaced 12-pt manuscript, JPE reference style, Roman-numeral sections.",
+  "guidelines": "https://www.journals.uchicago.edu/journals/jpe/instruct",
+  "official": false,
+  "requires": [
+    "jpe.bst"
+  ]
+}

@@ -1,0 +1,57 @@
+% AAS journals (ApJ, ApJL, ApJS, AJ, PSJ) with the official AASTeX 6.31 class from TeX Live.
+% Options: twocolumn, manuscript (single column, double spaced), linenumbers, trackchanges.
+% AASTeX guide: https://ctan.org/pkg/aastex
+\documentclass[twocolumn]{aastex631}
+
+\shorttitle{Short title}
+\shortauthors{Author et al.}
+
+\begin{document}
+
+\title{The Title of Your Article}
+
+\author[0000-0000-0000-0000]{First Author}
+\affiliation{Department of Astronomy, University, City, Country}
+
+\author{Second Author}
+\affiliation{Observatory, City, Country}
+
+\begin{abstract}
+Write the abstract here.
+\end{abstract}
+
+\keywords{Unified Astronomy Thesaurus concepts: first concept (1234) --- second concept (5678)}
+
+\section{Introduction} \label{sec:intro}
+
+Say what you study and why. Cite related work as \citet{bcs1957} or \citep{shannon1948}.
+
+\section{Observations and data reduction} \label{sec:obs}
+
+Describe the observations and how the data were processed.
+
+\section{Results} \label{sec:results}
+
+Present the results; Table~\ref{tab:results} shows the layout for a table.
+
+\begin{deluxetable}{lcc}
+\tablecaption{Example results.\label{tab:results}}
+\tablehead{\colhead{Object} & \colhead{Redshift} & \colhead{Flux (mJy)}}
+\startdata
+Source A & 0.12 & 3.4 \\
+Source B & 0.37 & 1.9 \\
+\enddata
+\end{deluxetable}
+
+\section{Conclusions} \label{sec:conclusions}
+
+Summarise the findings.
+
+\begin{acknowledgments}
+Acknowledge funding, facilities and help here.
+\end{acknowledgments}
+
+\bibliography{references}
+\bibliographystyle{aasjournal}
+
+\end{document}

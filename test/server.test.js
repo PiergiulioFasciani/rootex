@@ -66,7 +66,7 @@ test('first user becomes admin; invite-only sign-up blocks strangers', async () 
 });
 
 test('owner creates a project from a template and invites by email', async () => {
-  const r = await alice.call('POST', '/api/projects', { name: 'Paper', template: 'paper' });
+  const r = await alice.call('POST', '/api/projects', { name: 'Paper', template: 'paper', layout: 'split' });
   projectId = r.data.project.id;
   const files = await alice.call('GET', `/api/projects/${projectId}/files`);
   assert.ok(files.data.files.some((f) => f.path === 'sections/model.tex'));
@@ -170,7 +170,7 @@ test('zip export and import round-trip', async () => {
 });
 
 test('outline follows \\input and numbers headings like LaTeX', async () => {
-  const { data } = await alice.call('POST', '/api/projects', { name: 'Outline', template: 'paper' });
+  const { data } = await alice.call('POST', '/api/projects', { name: 'Outline', template: 'paper', layout: 'split' });
   const id = data.project.id;
   await alice.call('PUT', `/api/projects/${id}/file?path=sections/model.tex`, Buffer.from('\\section{Model}\n\\subsection{Setup \\emph{basics}}\n% \\section{Commented out}\n\\subsection*{Aside}\n'), true);
   const o = (await alice.call('GET', `/api/projects/${id}/outline`)).data.outline;
@@ -218,7 +218,7 @@ test('history: baseline, automatic snapshot after edits, diff, restore', async (
 });
 
 test('SyncTeX maps source to PDF and back', needsTeX, async () => {
-  const { data } = await alice.call('POST', '/api/projects', { name: 'Sync', template: 'paper' });
+  const { data } = await alice.call('POST', '/api/projects', { name: 'Sync', template: 'paper', layout: 'split' });
   const id = data.project.id;
   const c = await alice.call('POST', `/api/projects/${id}/compile`, {});
   assert.equal(c.data.pdf, true);
@@ -231,7 +231,7 @@ test('SyncTeX maps source to PDF and back', needsTeX, async () => {
 });
 
 test('word count API uses project settings and live text', async () => {
-  const { data } = await alice.call('POST', '/api/projects', { name: 'Counting', template: 'paper' });
+  const { data } = await alice.call('POST', '/api/projects', { name: 'Counting', template: 'paper', layout: 'split' });
   const id = data.project.id;
   const p = (await alice.call('GET', `/api/projects/${id}`)).data;
   assert.equal(p.project.spellLang, 'en-US');

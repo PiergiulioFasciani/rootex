@@ -1,0 +1,16 @@
+{
+  "official": true,
+  "splittable": true,
+  "name": "ACM conference paper (acmart)",
+  "category": "computing",
+  "order": 51,
+  "description": "The official acmart class (sigconf), with CCS concepts, keywords and ACM references.",
+  "guidelines": "https://ctan.org/pkg/acmart",
+  "requires": [
+    "acmart.cls",
+    "libertine.sty",
+    "newtxmath.sty",
+    "binhex.tex",
+    "zi4.sty"
+  ]
+}

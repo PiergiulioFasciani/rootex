@@ -1,0 +1,13 @@
+{
+  "official": true,
+  "splittable": true,
+  "name": "Monthly Notices of the RAS (MNRAS)",
+  "category": "physics",
+  "order": 42,
+  "language": "en-GB",
+  "description": "The official MNRAS class (British English spelling is preset).",
+  "guidelines": "https://ctan.org/pkg/mnras",
+  "requires": [
+    "mnras.cls"
+  ]
+}

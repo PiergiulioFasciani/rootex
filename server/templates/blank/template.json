@@ -1,0 +1,8 @@
+{
+  "name": "Blank document",
+  "category": "general",
+  "order": 1,
+  "official": false,
+  "splittable": false,
+  "description": "Just \\documentclass and an empty document."
+}

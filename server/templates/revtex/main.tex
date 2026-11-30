@@ -1,0 +1,68 @@
+% Physical Review journals (American Physical Society) with the official REVTeX 4.2 class.
+% Options: prl (Physical Review Letters); or pra, prb, prc, prd, pre, prx, prresearch…
+%   reprint  = two-column journal look      preprint = single column, double spaced
+% REVTeX guide: https://ctan.org/pkg/revtex
+\documentclass[aps, prl, reprint, superscriptaddress, amsmath, amssymb]{revtex4-2}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{The Title of Your Letter}
+
+\author{First Author}
+\email{first@example.org}
+\affiliation{Department of Physics, University, City, Country}
+\author{Second Author}
+\affiliation{Institute, City, Country}
+
+\date{\today}
+
+\begin{abstract}
+Write the abstract here: what was done, what was found, and why it matters.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Say what problem you address, why it matters, and what you contribute. Cite related work
+like this~\cite{bcs1957,shannon1948}.
+
+\section{Methods}\label{sec:methods}
+
+Describe the setup, the model or the experiment. Number the equations you refer to:
+\begin{equation}
+  H(X) = -\sum_{i} p_i \log_2 p_i .
+  \label{eq:entropy}
+\end{equation}
+
+\section{Results}\label{sec:results}
+
+Present the results; Table~\ref{tab:results} shows the layout for a table.
+
+\begin{table}[t]
+  \centering
+  \caption{Example results.}\label{tab:results}
+  \begin{tabular}{lcc}
+    \toprule
+    Method   & Value & Uncertainty \\
+    \midrule
+    Baseline & 1.21     & 0.04     \\
+    Ours     & 1.19     & 0.02     \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion}\label{sec:conclusion}
+
+Summarise the findings and the next steps.
+
+\begin{acknowledgments}
+Acknowledge funding and help here.
+\end{acknowledgments}
+
+\bibliography{references}
+
+\end{document}

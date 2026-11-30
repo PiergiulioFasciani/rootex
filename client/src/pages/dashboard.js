@@ -32,9 +32,9 @@ export async function renderDashboard(root) {
     if (!projects.length) {
       clear(list, h('div', { class: 'empty' },
         h('h3', {}, 'No projects yet'),
-        h('p', { class: 'muted' }, 'Create a new project, start from the paper template, or upload a .zip from Overleaf or your computer.'),
+        h('p', { class: 'muted' }, 'Start from a template (a plain article, or a journal such as the AER, Econometrica, Physical Review or IEEE), or upload a .zip from Overleaf or your computer.'),
         h('div', { class: 'row center' },
-          h('button', { class: 'btn primary', onclick: () => create('paper') }, icon('plus'), 'Start from paper template'),
+          h('button', { class: 'btn primary', onclick: () => templateGallery() }, icon('plus'), 'New project'),
           h('button', { class: 'btn', onclick: importZip }, icon('upload'), 'Upload .zip'))));
       return;
     }
@@ -66,13 +66,103 @@ export async function renderDashboard(root) {
       more);
   }
 
+  function templateGallery(initial = 'paper') {
+    let data = null;
+    let chosen = initial;
+    let category = 'general';
+    let query = '';
+    modal('New project', (close) => {
+      const cats = h('nav', { class: 'tg-cats', 'aria-label': 'Template categories' });
+      const grid = h('div', { class: 'tg-grid', role: 'listbox', 'aria-label': 'Templates' });
+      const search = h('input', { type: 'search', placeholder: 'Search, e.g. AER or IEEE', 'aria-label': 'Search templates' });
+      const name = h('input', { type: 'text', value: 'My paper', 'aria-label': 'Project name', required: true });
+      const layoutSingle = h('input', { type: 'radio', name: 'tg-layout', value: 'single', checked: true });
+      const layoutSplit = h('input', { type: 'radio', name: 'tg-layout', value: 'split' });
+      const layoutBox = h('fieldset', { class: 'tg-layout' }, h('legend', {}, 'Files'),
+        h('label', { class: 'radio-card' }, layoutSingle, h('span', {}, h('strong', {}, 'Everything in one file'), h('span', { class: 'muted small' }, 'Simplest. Best for most papers; you can split it later.'))),
+        h('label', { class: 'radio-card' }, layoutSplit, h('span', {}, h('strong', {}, 'One file per section'), h('span', { class: 'muted small' }, 'main.tex plus a sections/ folder. Handy for long documents with several authors.'))));
+      const err = h('p', { class: 'form-error', role: 'alert' });
+      const createBtn = h('button', { class: 'btn primary', type: 'submit' }, 'Create project');
+      const detail = h('div', { class: 'tg-detail' });
+
+      const current = () => data?.templates.find((t) => t.id === chosen);
+      const pick = (t) => {
+        chosen = t.id;
+        if (!name.dataset.edited) name.value = t.id === 'blank' ? 'Untitled project' : t.category === 'general' ? 'My paper' : `${t.name.replace(/\s*\(.*\)$/, '')} paper`;
+      };
+      function drawDetail() {
+        const t = current();
+        if (!t) return clear(detail);
+        const splittable = t.splittable;
+        layoutSplit.disabled = !splittable;
+        if (!splittable) layoutSingle.checked = true;
+        createBtn.disabled = t.missing.length > 0;
+        clear(detail,
+          h('strong', {}, t.name),
+          h('span', { class: 'muted small' }, t.description),
+          t.guidelines && h('a', { href: t.guidelines, target: '_blank', rel: 'noopener', class: 'small' }, t.official ? 'Class documentation ↗' : 'Journal guidelines ↗'),
+          t.missing.length > 0 && h('span', { class: 'form-error small' }, `This server's TeX installation lacks ${t.missing.join(', ')}. Ask the admin to install it (MacTeX and the RooTeX Docker image include it).`));
+      }
+      function drawCats() {
+        clear(cats, data.categories.map((c) => h('button', {
+          type: 'button', class: `tg-cat ${!query && category === c.id ? 'active' : ''}`,
+          onclick: () => {
+            category = c.id; query = ''; search.value = '';
+            const first = data.templates.find((t) => t.category === c.id && !t.missing.length) || data.templates.find((t) => t.category === c.id);
+            if (first && current()?.category !== c.id) pick(first);
+            drawCats(); drawGrid(); drawDetail();
+          },
+        }, c.name, h('span', { class: 'count' }, data.templates.filter((t) => t.category === c.id).length))));
+      }
+      function drawGrid() {
+        const q = query.toLowerCase();
+        const shown = data.templates.filter((t) => (q ? `${t.name} ${t.description}`.toLowerCase().includes(q) : t.category === category));
+        clear(grid, shown.length ? shown.map((t) => h('button', {
+          type: 'button', role: 'option', 'aria-selected': String(t.id === chosen),
+          class: `tg-card ${t.id === chosen ? 'selected' : ''} ${t.missing.length ? 'unavailable' : ''}`,
+          onclick: () => { pick(t); drawGrid(); drawDetail(); },
+          ondblclick: () => form.requestSubmit(),
+        },
+        h('span', { class: 'tg-name' }, t.name),
+        h('span', { class: 'tg-desc' }, t.description),
+        h('span', { class: 'tg-tags' },
+          t.official ? h('span', { class: 'tg-tag official' }, 'Official class') : t.category !== 'general' ? h('span', { class: 'tg-tag' }, 'Follows the guidelines') : null,
+          t.missing.length ? h('span', { class: 'tg-tag warn' }, 'Not installed') : null))) : h('p', { class: 'muted pad' }, 'No templates match.'));
+      }
+      name.addEventListener('input', () => { name.dataset.edited = '1'; });
+      search.addEventListener('input', () => { query = search.value.trim(); drawCats(); drawGrid(); });
+
+      const form = h('form', {
+        class: 'tg', onsubmit: async (e) => {
+          e.preventDefault();
+          const t = current();
+          if (!t || t.missing.length) return;
+          createBtn.disabled = true;
+          try {
+            const { project } = await api.post('/api/projects', { name: name.value.trim() || 'Untitled project', template: t.id, layout: layoutSplit.checked ? 'split' : 'single' });
+            close();
+            navigate(`/project/${project.id}`);
+          } catch (ex) { err.textContent = ex.message; createBtn.disabled = false; }
+        },
+      },
+      h('div', { class: 'tg-main' }, h('div', { class: 'tg-side' }, search, cats), grid),
+      h('div', { class: 'tg-foot' },
+        detail,
+        h('div', { class: 'tg-options' }, h('label', {}, 'Project name', name), layoutBox, err,
+          h('div', { class: 'row end' }, h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Cancel'), createBtn))));
+
+      api.get('/api/projects/templates').then((d) => {
+        data = d;
+        category = d.templates.find((t) => t.id === chosen)?.category || 'general';
+        drawCats(); drawGrid(); drawDetail();
+      }).catch((ex) => { err.textContent = ex.message; });
+      return form;
+    }, { size: 'xl' });
+  }
+
   async function create(template) {
-    const name = await promptDialog(template === 'paper' ? 'New project from paper template' : 'New blank project', {
-      label: 'Project name', value: template === 'paper' ? 'My paper' : 'Untitled project', okLabel: 'Create',
-    });
-    if (!name) return;
     try {
-      const { project } = await api.post('/api/projects', { name, template });
+      const { project } = await api.post('/api/projects', { name: 'Untitled project', template });
       navigate(`/project/${project.id}`);
     } catch (err) { toast(err.message, 'error'); }
   }
@@ -111,8 +201,8 @@ export async function renderDashboard(root) {
 
   const newBtn = h('button', { class: 'btn primary' }, icon('plus'), 'New project');
   newBtn.addEventListener('click', () => menu(newBtn, [
+    { label: 'From a template…', icon: 'file', onClick: () => templateGallery() },
     { label: 'Blank project', icon: 'file-plus', onClick: () => create('blank') },
-    { label: 'Paper template (sections + bibliography)', icon: 'file', onClick: () => create('paper') },
     '-',
     { label: 'Upload .zip', icon: 'upload', onClick: importZip },
   ]));

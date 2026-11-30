@@ -1,0 +1,12 @@
+{
+  "official": true,
+  "splittable": true,
+  "name": "IEEE conference paper",
+  "category": "computing",
+  "order": 50,
+  "description": "The official IEEEtran class in conference mode, with IEEE numbered references.",
+  "guidelines": "https://ctan.org/pkg/ieeetran",
+  "requires": [
+    "IEEEtran.cls"
+  ]
+}

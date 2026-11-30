@@ -16,7 +16,7 @@ import { latexCompletions } from './completions.js';
 import { formattingToolbar } from './toolbar.js';
 import { FileTree } from './filetree.js';
 import { PdfViewer } from './pdfviewer.js';
-import { renderIssues, ChatPanel } from './panels.js';
+import { issueCounts, renderIssues, ChatPanel } from './panels.js';
 import { shareDialog } from './share.js';
 import { spellChecker } from './spell.js';
 import { grammar } from './grammar.js';
@@ -613,9 +613,11 @@ export async function renderProject(root, projectId) {
       const result = await api.post(`/api/projects/${project.id}/compile`, { clean });
       state.lastResult = result;
       const errs = result.errors.filter((e) => e.level === 'error').length;
-      clear(issuesTabBtn, 'Issues', errs ? h('span', { class: 'badge red' }, errs) : result.errors.length ? h('span', { class: 'badge' }, result.errors.length) : null);
+      const { warnings } = issueCounts(result);
+      clear(issuesTabBtn, 'Issues', errs ? h('span', { class: 'badge red' }, errs) : warnings ? h('span', { class: 'badge' }, warnings) : null);
       renderIssues(issuesHost, result, { onJump: jumpTo, onShowRaw: showRawLog });
-      if (result.pdf && await viewer.load(pdfUrl(result.ts))) syncToPdf(true);
+      // The viewer keeps its scroll position; jumping to the cursor happens only on request (Find in PDF).
+      if (result.pdf) await viewer.load(pdfUrl(result.ts));
       if (!result.pdf) showPreviewTab('issues');
       compileNote.textContent = result.status === 'success' ? '' : result.status === 'error' ? `${errs} error${errs === 1 ? '' : 's'}` : 'Failed';
       loadSymbols();

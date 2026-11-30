@@ -1,0 +1,74 @@
+% Springer Lecture Notes in Computer Science (LNCS) with the official llncs class.
+% Check your conference's page limit (usually counted in this exact format).
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{The Title of Your Paper}
+\titlerunning{Short title}
+
+\author{First Author\inst{1}\orcidID{0000-0000-0000-0000} \and
+Second Author\inst{2}}
+\authorrunning{F. Author and S. Author}
+
+\institute{University, City, Country \email{first@example.org} \and
+Company, City, Country \email{second@example.org}}
+
+\maketitle
+
+\begin{abstract}
+Write the abstract here (150--250 words).
+\keywords{First keyword \and Second keyword \and Third keyword.}
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Say what problem you address, why it matters, and what you contribute. Cite related work
+like this~\cite{knuth1984,lamport1994}.
+
+\section{Methods}\label{sec:methods}
+
+Describe the setup, the model or the experiment. Number the equations you refer to:
+\begin{equation}
+  H(X) = -\sum_{i} p_i \log_2 p_i .
+  \label{eq:entropy}
+\end{equation}
+
+\section{Results}\label{sec:results}
+
+Present the results; Table~\ref{tab:results} shows the layout for a table.
+
+\begin{table}[t]
+  \centering
+  \caption{Example results.}\label{tab:results}
+  \begin{tabular}{lcc}
+    \toprule
+    Method   & Accuracy & Time (s) \\
+    \midrule
+    Baseline & 0.81     & 12.4     \\
+    Ours     & 0.87     & 9.8      \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion}\label{sec:conclusion}
+
+Summarise the findings and the next steps.
+
+\begin{credits}
+\subsubsection{\ackname} Acknowledge funding and help here.
+
+\subsubsection{\discintname}
+The authors have no competing interests to declare that are relevant to the content of
+this article.
+\end{credits}
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

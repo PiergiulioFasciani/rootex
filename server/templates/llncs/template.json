@@ -1,0 +1,13 @@
+{
+  "official": true,
+  "splittable": true,
+  "name": "Springer LNCS",
+  "category": "computing",
+  "order": 52,
+  "description": "The official llncs class for Lecture Notes in Computer Science proceedings.",
+  "guidelines": "https://ctan.org/pkg/llncs",
+  "requires": [
+    "llncs.cls",
+    "splncs04.bst"
+  ]
+}

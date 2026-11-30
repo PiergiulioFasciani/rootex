@@ -1,0 +1,13 @@
+{
+  "official": true,
+  "splittable": true,
+  "name": "Astrophysical Journal (AAS, AASTeX)",
+  "category": "physics",
+  "order": 41,
+  "description": "The official AASTeX class for ApJ, ApJL, ApJS, AJ and the Planetary Science Journal.",
+  "guidelines": "https://ctan.org/pkg/aastex",
+  "requires": [
+    "aastex631.cls",
+    "epsf.sty"
+  ]
+}

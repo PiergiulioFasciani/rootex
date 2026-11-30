@@ -1,0 +1,12 @@
+{
+  "official": true,
+  "splittable": true,
+  "name": "Physical Review (APS, REVTeX 4.2)",
+  "category": "physics",
+  "order": 40,
+  "description": "The official REVTeX class for Physical Review Letters and the Physical Review journals.",
+  "guidelines": "https://ctan.org/pkg/revtex",
+  "requires": [
+    "revtex4-2.cls"
+  ]
+}

@@ -22,7 +22,8 @@
 - **Live co-editing:** several people type in the same file at once and see each other's cursors. It's built on [Yjs](https://yjs.dev), a CRDT, so edits never overwrite each other and work resumes cleanly after a dropped connection.
 - **Accounts and per-project permissions:** you have one account and can join many projects, each with its own role (owner, editor, reviewer or viewer). People join through email invitations or revocable share links.
 - **Compilation on the server** with latexmk and TeX Live. It supports pdfLaTeX, XeLaTeX and LuaLaTeX, runs BibTeX/Biber automatically, enforces a timeout, and keeps shell-escape off. Compiles can optionally run in a throwaway, network-less container.
-- **PDF preview** next to the source, which keeps your scroll position when it recompiles. A clickable **issues list** jumps to the right file and line.
+- **PDF preview** next to the source, which keeps your scroll position when it recompiles. A clickable **issues list** jumps to the right file and line, explains common errors in plain language ("LaTeX doesn't know the command `\foo`…"), and folds harmless package notices into a collapsed "minor messages" group.
+- **Templates:** a plain article, and journal templates that compile cleanly out of the box — economics (*American Economic Review*, *AER: Insights*, *QJE*, *Econometrica*, *JPE*), political science and psychology (*APSR*, APA 7), physics and astronomy (Physical Review/REVTeX, AAS/ApJ, MNRAS), computer science (IEEE, ACM, Springer LNCS) and publishers (Elsevier, Nature-style). Official classes are used where TeX Live has them; the others follow each journal's published submission rules, including word-count presets (e.g. AER: Insights's 7,000-word rule). Choose **one file** or **one file per section** when you create a project.
 - **Editor comforts:** LaTeX highlighting; autocompletion for commands, environments, `\ref{}` labels, `\cite{}` keys and file names; a Word-style formatting toolbar; Ctrl+S to compile; optional auto-compile.
 - **Multi-file projects** with folders, drag-and-drop uploads, images, `.bib` files, a "main document" setting, zip import/export, and project copies.
 - **Version history:** automatic snapshots whenever editing pauses, named versions, a side-by-side "what changed" view, and one-click restore of the whole project or a single file (the state before a restore is always kept).
@@ -43,8 +44,8 @@
 | Dark mode; the outline follows `\input` and shows where you are | Visual table editor: rows, columns, lines and styles, edited as rich text |
 | ![Grammar suggestion with a one-click fix, and a misspelled word underlined](docs/screenshots/proofreading.png) | ![Version history comparing a named version with the one before](docs/screenshots/history.png) |
 | Spelling and grammar, with one-click fixes | Version history: named versions, what changed, restore |
-| ![Word count by section with a limit](docs/screenshots/word-count.png) | ![Project list](docs/screenshots/dashboard.png) |
-| Word count by section, with a limit and running totals | One account, many projects, a role in each |
+| ![Word count by section with a limit](docs/screenshots/word-count.png) | ![Template gallery showing economics journals](docs/screenshots/templates.png) |
+| Word count by section, with a limit and running totals | Templates for journals across disciplines, as one file or one file per section |
 
 ---
 
@@ -192,7 +193,7 @@ RooTeX 0.1 covers writing together, compiling, history, proofreading and word co
 1. **Review:** comments on a passage (the reviewer role), then suggested edits with accept/reject.
 2. **Find everywhere:** search and replace across all files of a project.
 3. **Accounts:** email verification, password reset and invitation emails (SMTP settings).
-4. **Easier for Word users:** a visual editing mode over the same LaTeX, pasting images straight into the text, plain-language explanations of LaTeX errors, equation previews, and a template gallery.
+4. **Easier for Word users:** a visual editing mode over the same LaTeX, pasting images straight into the text, equation previews, and more templates (theses, slides, CVs).
 5. **Bridges:** DOCX import and export (via Pandoc), DOI lookup and Zotero, Git sync (RooTeX as a Git remote, and pushing to GitHub/GitLab/Codeberg), @mentions and notifications.
 6. **Bigger installations:** university single sign-on (OIDC/SAML), storage quotas, and running across several machines.
 

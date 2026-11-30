@@ -1,0 +1,56 @@
+% APA Style, 7th edition — psychology and many social sciences.
+% Uses the apa7 class from TeX Live with biblatex-apa for references (compiled with Biber,
+% which RooTeX runs automatically). Class documentation: https://ctan.org/pkg/apa7
+%
+% Modes: "man" (manuscript for submission, shown here), "stu" (student paper),
+% "jou" (journal-like two-column layout), "doc" (regular document).
+\documentclass[man, 12pt]{apa7}
+\usepackage[american]{babel}
+\usepackage{csquotes}
+\usepackage[style=apa, backend=biber]{biblatex}
+\addbibresource{references.bib}
+
+\title{The Title of Your Manuscript}
+\shorttitle{Short Running Head}
+\authorsnames{First Author, Second Author}
+\authorsaffiliations{{Department, University}}
+\leftheader{Author}
+
+\abstract{Write the abstract here. Describe the problem, the participants, the method, the
+findings and the conclusions.}
+\keywords{first keyword, second keyword, third keyword}
+
+\authornote{
+  \addORCIDlink{First Author}{0000-0000-0000-0000}
+
+  Correspondence concerning this article should be addressed to First Author, Department,
+  University, Address. Email: name@example.org
+}
+
+\begin{document}
+\maketitle
+
+Introduce the research question here. APA citations work like this:
+\textcite{tversky1974} showed… or, in parentheses, \parencite{tversky1974}.
+
+\section{Method}
+
+\subsection{Participants}
+
+Who took part, how they were recruited, and the sample size.
+
+\subsection{Materials and Procedure}
+
+What participants did, in order.
+
+\section{Results}
+
+Report the analyses that test your hypotheses.
+
+\section{Discussion}
+
+Interpret the results, discuss limitations and implications.
+
+\printbibliography
+
+\end{document}

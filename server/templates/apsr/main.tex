@@ -1,0 +1,71 @@
+% American Political Science Review (APSR) — submission layout.
+% Unofficial template following the APSR submission guidelines and the APSA Style Manual
+% (checked November 2026). Always check the current rules before submitting:
+%   https://www.cambridge.org/core/journals/american-political-science-review/information/author-instructions/preparing-your-materials
+%
+% What this template sets up:
+%   - a title page with the abstract, followed by the anonymized manuscript;
+%   - APSA author–date citations;
+%   - RooTeX's word count preset to APSA's rule that word counts include everything:
+%     title, abstract, text, appendices, notes, references, tables and figures.
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\doublespacing
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx, booktabs}
+\usepackage[authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+% Anonymous version for review (APSR reviews are anonymous): keep \anonymoustrue when
+% submitting; set \anonymousfalse for the final version.
+\newif\ifanonymous
+\anonymoustrue
+
+\title{The Title of Your Article in Headline-Style Capitalization}
+\ifanonymous
+  \author{}
+\else
+  \author{First Author, Affiliation\thanks{Email. Acknowledgements go here.}
+    \and Second Author, Affiliation}
+\fi
+\date{}
+
+\begin{document}
+
+\begin{titlepage}
+  \maketitle
+  \thispagestyle{empty}
+  \begin{abstract}
+    Write the abstract here: the question, the argument, the evidence and the finding.
+  \end{abstract}
+\end{titlepage}
+
+\section{Introduction}
+
+Open with the puzzle and why it matters for political science. Cite the literature in
+APSA style: \citet{downs1957} argues…, or in parentheses \citep{lijphart1999}.
+
+\section{Theory}
+
+Develop the argument and state the hypotheses.
+
+\section{Research Design}
+
+Describe the data, the cases or the experiment, and the empirical strategy.
+
+\section{Results}
+
+Present the main findings, with tables and figures where they help.
+
+\section{Discussion and Conclusion}
+
+What the findings mean, their limits, and what should come next.
+
+\bibliographystyle{apsr}
+\bibliography{references}
+
+\end{document}

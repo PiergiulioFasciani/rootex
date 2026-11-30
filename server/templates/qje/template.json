@@ -1,0 +1,11 @@
+{
+  "name": "Quarterly Journal of Economics",
+  "category": "economics",
+  "order": 22,
+  "description": "Double-spaced 12-pt manuscript with author–date references, Roman-numeral sections and JEL codes.",
+  "guidelines": "https://academic.oup.com/qje/pages/publish-with-us",
+  "official": false,
+  "requires": [
+    "aer.bst"
+  ]
+}

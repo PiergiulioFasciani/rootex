@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import express from 'express';
 import AdmZip from 'adm-zip';
 import { db, newId, now, transaction } from './db.js';
@@ -24,9 +23,9 @@ import {
 } from './history.js';
 import { forwardSearch, reverseSearch } from './synctex.js';
 import { buildOutline } from './outline.js';
+import { CATEGORIES, getTemplate, listTemplates, materialize } from './templates.js';
 import { SPELL_LANGS, detectLanguage, wcSettings, cleanWcSettings, countProject, checkGrammar, renderCsv } from './writing.js';
 
-const TEMPLATES_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'templates');
 const MAX_PROJECT_BYTES = 500 * 1024 * 1024;
 
 export const projectsRouter = express.Router();
@@ -109,11 +108,19 @@ projectsRouter.get('/', (req, res) => {
   res.json({ projects: rows.map((r) => ({ ...projectJson(r, r.role), ownerName: r.owner_name })) });
 });
 
+projectsRouter.get('/templates', (_req, res) => {
+  res.json({ categories: CATEGORIES.map(([id, name]) => ({ id, name })), templates: listTemplates() });
+});
+
 projectsRouter.post('/', (req, res) => {
   const name = cleanName(req.body.name);
-  const template = ['blank', 'paper'].includes(req.body.template) ? req.body.template : 'blank';
-  const id = insertProject(req.user.id, name);
-  fs.cpSync(path.join(TEMPLATES_DIR, template), filesDir(id), { recursive: true });
+  const template = getTemplate(String(req.body.template || 'blank')) || getTemplate('blank');
+  const layout = req.body.layout === 'split' ? 'split' : 'single';
+  const id = insertProject(req.user.id, name, template.mainFile);
+  materialize(template, filesDir(id), { layout });
+  if (template.engine !== 'pdflatex') db.prepare('UPDATE projects SET engine = ? WHERE id = ?').run(template.engine, id);
+  if (template.wordCount) db.prepare('UPDATE projects SET wc_settings = ? WHERE id = ?').run(JSON.stringify(cleanWcSettings(template.wordCount)), id);
+  if (template.language) db.prepare('UPDATE projects SET spell_lang = ? WHERE id = ?').run(template.language, id);
   takeSnapshot(id, { kind: 'created', userId: req.user.id, authors: [req.user.id] });
   res.json({ project: projectJson(db.prepare('SELECT * FROM projects WHERE id = ?').get(id), 'owner') });
 });

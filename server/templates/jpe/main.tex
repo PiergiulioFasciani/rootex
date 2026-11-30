@@ -1,0 +1,124 @@
+% Journal of Political Economy (JPE) — submission layout.
+% Unofficial template following the journal's published submission guidelines
+% (checked November 2026). Always check the current rules before submitting:
+%   https://www.journals.uchicago.edu/journals/jpe/instruct
+%
+% What this template sets up:
+%   - 12-point type, double spacing and 1-inch margins (a conventional submission layout);
+%   - author–date references in the journal's style (jpe.bst) and sections I., II., …;
+%   - Chicago Manual of Style conventions, which the University of Chicago Press journals follow.
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\doublespacing
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx, booktabs, threeparttable}
+\usepackage[authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+% Anonymous version for review: change \anonymousfalse to \anonymoustrue to hide the authors,
+% affiliations and acknowledgements.
+\newif\ifanonymous
+\anonymousfalse
+
+% Section numbers as in the journal: I., II., … with subsections A., B., … ("Section IIA").
+\makeatletter
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\p@subsection}{\thesection}
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname.\quad}
+\makeatother
+
+\newtheorem{proposition}{Proposition}
+
+\title{The Title of Your Paper}
+\ifanonymous
+  \author{}
+\else
+  \author{%
+    First Author\thanks{Affiliation and email. Acknowledgements and funding go here.}
+    \and
+    Second Author\thanks{Affiliation and email.}}
+\fi
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+    Write the abstract here.
+  \end{abstract}
+
+  \medskip
+  \noindent\textit{Keywords:} first keyword, second keyword\\
+  \noindent\textit{JEL codes:} C21, D72, E31
+\newpage
+
+\section{Introduction}\label{sec:intro}
+
+State the question in the first paragraph and why it matters. Then say what you do and
+what you find, in plain words, before any detail. Close the introduction with the
+contribution relative to the closest papers, such as \citet{card1994}, and a short road map.
+
+Classic references show how citations work: \citet{kydland1977} (in the text) or
+\citep{lucas1976} (in parentheses), and \citet[ch.~3]{angrist2009} with a page or chapter.
+
+\section{Data}\label{sec:data}
+
+Describe the data sources, the sample and the main variables. Summary statistics usually
+go in a table such as Table~\ref{tab:summary}.
+
+\begin{table}[t]
+  \centering
+  \begin{threeparttable}
+    \caption{Summary statistics}\label{tab:summary}
+    \begin{tabular}{lccc}
+      \toprule
+                        & Mean  & SD    & $N$   \\
+      \midrule
+      Outcome           & 0.52  & 0.21  & 1,204 \\
+      Treatment         & 0.31  & 0.46  & 1,204 \\
+      Control variable  & 12.70 & 3.05  & 1,204 \\
+      \bottomrule
+    \end{tabular}
+    \begin{tablenotes}\footnotesize
+      \item \textit{Notes:} Describe the sample, units and sources here.
+    \end{tablenotes}
+  \end{threeparttable}
+\end{table}
+
+\section{Empirical Strategy}\label{sec:strategy}
+
+Write down the estimating equation and explain what identifies the parameter of interest:
+\begin{equation}
+  y_{it} = \alpha_i + \lambda_t + \beta\, D_{it} + X_{it}'\gamma + \varepsilon_{it},
+  \label{eq:main}
+\end{equation}
+where $\beta$ in equation~\eqref{eq:main} is the effect of interest.
+
+\subsection{Identification}
+
+Discuss the main threats to identification and how you address them.\footnote{Footnotes
+are counted by the word counter unless you turn them off under \emph{What counts}.}
+
+\section{Results}\label{sec:results}
+
+Report the main estimates, then robustness checks and heterogeneity.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Summarise what was learned and what remains open.
+
+\bibliographystyle{jpe}
+\bibliography{references}
+
+\appendix
+\section{Proofs and Additional Results}\label{app:a}
+
+Material that supports the paper but would interrupt it goes here.
+
+\end{document}

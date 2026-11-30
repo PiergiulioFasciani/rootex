@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { config } from './config.js';
+import { refineIssues } from './logexplain.js';
 import { filesDir, buildDir, outputDir, writeFileAtomic } from './storage.js';
 import { flushProject } from './collab.js';
 
@@ -171,7 +172,7 @@ async function doCompile(project, { clean }) {
     if (fs.existsSync(syncPath)) writeFileAtomic(path.join(odir, 'output.synctex.gz'), fs.readFileSync(syncPath));
   }
 
-  const errors = parseLog(log);
+  const errors = refineIssues(parseLog(log));
   if (result.timedOut) {
     errors.unshift({ level: 'error', file: null, line: null, message: `Compilation timed out after ${config.compileTimeoutSec} seconds.` });
   } else if (!log && result.code !== 0) {
@@ -218,7 +219,8 @@ export function parseLog(log) {
       for (let j = i + 1; j < Math.min(i + 8, lines.length); j++) {
         if (/^l\.\d+/.test(lines[j])) { context.push(lines[j].replace(/^l\.\d+\s?/, '').trim()); break; }
       }
-      if (context[0]) message += ` — near "${context[0].slice(0, 80)}"`;
+      // TeX's context line stops right where the problem is, so keep its end.
+      if (context[0]) message += ` — near "${context[0].length > 80 ? `…${context[0].slice(-80)}` : context[0]}"`;
       if (!/Emergency stop|==> Fatal error occurred/.test(message)) {
         items.push({ level: 'error', file: projectFile(fle[1]) ?? fle[1], line: Number(fle[2]), message });
       }
@@ -249,7 +251,7 @@ export function parseLog(log) {
       continue;
     }
 
-    const box = line.match(/^((?:Over|Under)full \\[hv]box .*?)(?: (?:in paragraph|in alignment|detected) at lines? (\d+))?/);
+    const box = line.match(/^((?:Over|Under)full \\[hv]box \([^)]*\))(?: (?:in paragraph|in alignment|detected|has occurred while \\output is active)(?: at lines? (\d+))?)?/);
     if (box) {
       items.push({ level: 'typesetting', file: projectFile(currentFile()), line: box[2] ? Number(box[2]) : null, message: box[1] });
       continue;

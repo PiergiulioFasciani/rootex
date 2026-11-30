@@ -1,0 +1,92 @@
+% ACM conference paper with the official acmart class from TeX Live.
+% Formats: sigconf (most conferences), acmsmall / acmlarge (journals), manuscript.
+% Add "review" for line numbers and "anonymous" for double-blind submission, e.g.
+%   \documentclass[sigconf, review, anonymous]{acmart}
+% Your conference sends the rights text (\setcopyright, \acmConference…) after acceptance.
+\documentclass[sigconf]{acmart}
+\usepackage{booktabs}
+
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+
+\begin{document}
+
+\title{The Title of Your Paper}
+
+\author{First Author}
+\affiliation{%
+  \institution{University}
+  \city{City}
+  \country{Country}}
+\email{first@example.org}
+
+\author{Second Author}
+\affiliation{%
+  \institution{Company}
+  \city{City}
+  \country{Country}}
+\email{second@example.org}
+
+\begin{abstract}
+Write the abstract here.
+\end{abstract}
+
+% Pick your concepts at https://dl.acm.org/ccs and paste the generated code here.
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10011007.10011006.10011008</concept_id>
+  <concept_desc>Software and its engineering~General programming languages</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Software and its engineering~General programming languages}
+
+\keywords{first keyword, second keyword, third keyword}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Say what problem you address, why it matters, and what you contribute. Cite related work
+like this~\cite{knuth1984,shannon1948}.
+
+\section{Methods}\label{sec:methods}
+
+Describe the setup, the model or the experiment. Number the equations you refer to:
+\begin{equation}
+  H(X) = -\sum_{i} p_i \log_2 p_i .
+  \label{eq:entropy}
+\end{equation}
+
+\section{Results}\label{sec:results}
+
+Present the results; Table~\ref{tab:results} shows the layout for a table.
+
+\begin{table}[t]
+  \centering
+  \caption{Example results.}\label{tab:results}
+  \begin{tabular}{lcc}
+    \toprule
+    Method   & Accuracy & Time (s) \\
+    \midrule
+    Baseline & 0.81     & 12.4     \\
+    Ours     & 0.87     & 9.8      \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion}\label{sec:conclusion}
+
+Summarise the findings and the next steps.
+
+\begin{acks}
+Acknowledge funding and help here.
+\end{acks}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
