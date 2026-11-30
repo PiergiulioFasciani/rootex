@@ -3,9 +3,8 @@
 // at creation time by splitting it.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { config } from './config.js';
+import { missingTeXFiles } from './texfiles.js';
 
 export const TEMPLATES_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'templates');
 
@@ -19,17 +18,6 @@ export const CATEGORIES = [
 ];
 
 let cache = null;
-const available = new Map();
-
-/** Is every class/package the template needs installed? (Checked once per file with kpsewhich.) */
-function hasFile(name) {
-  if (config.compileSandbox === 'docker') return true; // the RooTeX image ships the publisher classes
-  if (!available.has(name)) {
-    const r = spawnSync('kpsewhich', [name], { encoding: 'utf8' });
-    available.set(name, r.status === 0 && r.stdout.trim().length > 0);
-  }
-  return available.get(name);
-}
 
 export function loadTemplates() {
   if (cache) return cache;
@@ -52,7 +40,7 @@ export function listTemplates() {
   return loadTemplates().map((t) => ({
     id: t.id, name: t.name, category: t.category, description: t.description, guidelines: t.guidelines || null,
     official: !!t.official, splittable: t.splittable, engine: t.engine,
-    missing: t.requires.filter((r) => !hasFile(r)),
+    missing: missingTeXFiles(t.requires),
   }));
 }
 

@@ -8,6 +8,8 @@ import { userMenuButton } from '../pages/common.js';
 import { createEditor } from './cm.js';
 import { openSearchPanel } from '@codemirror/search';
 import { openTableEditor, findTableAt } from './table-editor.js';
+import { openFigureEditor } from './figure-editor.js';
+import { findFigureAt } from './figure-latex.js';
 import { historyDialog } from './history.js';
 import { splitDialog } from './split.js';
 import { sectionPath } from './latex-structure.js';
@@ -66,11 +68,60 @@ export async function renderProject(root, projectId) {
   const presenceEl = h('div', { class: 'presence' });
   const shareBtn = h('button', { class: 'btn', title: 'Share this project', onclick: () => shareDialog(project) }, icon('users'), h('span', { class: 'lbl' }, 'Share'));
   const historyBtn = h('button', { class: 'btn', title: 'Versions of this project: compare and restore', onclick: () => openHistory() }, icon('history'), h('span', { class: 'lbl' }, 'History'));
-  const toolbar = formattingToolbar(() => (canEdit() ? state.current?.editor : null), { onTable: () => openTable() });
+  const toolbar = formattingToolbar(() => (canEdit() ? state.current?.editor : null), { onTable: () => openTable(), onFigure: () => openFigure(), projectId });
   function openTable() {
     const c = state.current;
     if (!c?.editor || !canEdit()) return;
     openTableEditor({ view: c.editor.view, projectId: project.id, mainFile: project.mainFile, currentPath: c.path });
+  }
+
+  // Insert a new image, or edit the one around the cursor.
+  function openFigure(dropped = []) {
+    const c = state.current;
+    if (!c?.editor || !canEdit() || !c.editor.isLatex) return;
+    const view = c.editor.view;
+    const head = view.state.selection.main.head;
+    const from = Math.max(0, head - 20000);
+    const found = dropped.length ? null : findFigureAt(view.state.sliceDoc(from, Math.min(view.state.doc.length, head + 20000)), head - from);
+    openFigureEditor({
+      projectId: project.id,
+      files: state.files.filter((f) => f.type === 'file').map((f) => f.path),
+      initial: found?.figure || null,
+      range: found ? { from: from + found.from, to: from + found.to } : null,
+      dropped,
+      insert: (latex, range) => insertBlock(view, latex, range),
+    });
+  }
+
+  // Replace a range, or put a block on its own line(s) after the cursor's line.
+  function insertBlock(view, latex, range) {
+    if (range && view.state.sliceDoc(range.from, range.to).length) {
+      view.dispatch({ changes: { from: range.from, to: range.to, insert: latex }, selection: { anchor: range.from + latex.length }, userEvent: 'input.figure', scrollIntoView: true });
+    } else {
+      let line = view.state.doc.lineAt(view.state.selection.main.head);
+      // Figures can't go inside an abstract, list, table or another figure: put them after it.
+      if (/^\\begin\{(figure|wrapfigure)/.test(latex)) {
+        const before = view.state.sliceDoc(0, line.to);
+        const stack = [];
+        for (const m of before.matchAll(/\\(begin|end)\{([^}]+)\}/g)) {
+          if (m[1] === 'begin') stack.push({ env: m[2], at: m.index });
+          else if (stack.length && stack[stack.length - 1].env === m[2]) stack.pop();
+        }
+        const outer = stack.find((e) => e.env !== 'document');
+        if (outer) {
+          const close = view.state.doc.toString().indexOf(`\\end{${outer.env}}`, line.from);
+          if (close >= 0) line = view.state.doc.lineAt(close);
+        }
+      }
+      const indent = line.text.match(/^\s*/)[0];
+      const block = latex.split('\n').map((l) => indent + l).join('\n');
+      const blank = line.text.trim() === '';
+      const nextBlank = line.number >= view.state.doc.lines || view.state.doc.line(line.number + 1).text.trim() === '';
+      const insert = `${blank ? '' : '\n\n'}${block}${nextBlank ? '' : '\n'}`;
+      const at = blank ? line.from : line.to;
+      view.dispatch({ changes: { from: at, to: blank ? line.to : at, insert }, selection: { anchor: at + insert.length }, userEvent: 'input.figure', scrollIntoView: true });
+    }
+    view.focus();
   }
 
   const treeEl = h('div', { class: 'tree-scroll' });
@@ -102,6 +153,7 @@ export async function renderProject(root, projectId) {
   const wordInfo = h('span', { class: 'status-item muted st-file', title: 'Approximate words in the open file only' });
   const editorHost = h('div', { class: 'editor-host' });
   const tableChip = h('button', { class: 'status-chip', hidden: true, onclick: () => openTable(), title: 'Open this table in the visual editor' }, icon('table', 13), 'Edit table');
+  const figureChip = h('button', { class: 'status-chip', hidden: true, onclick: () => openFigure(), title: 'Open this image in the image editor' }, icon('image', 13), 'Edit image');
   let fontSize = Number(localStorage.getItem('rootex.fontsize')) || 14;
   const applyFont = () => {
     editorHost.style.setProperty('--editor-font-size', `${fontSize}px`);
@@ -209,7 +261,7 @@ export async function renderProject(root, projectId) {
   const editorPane = h('section', { class: 'editor-pane' },
     h('div', { class: 'pane-bar' }, fileLabel, editorTools),
     editorHost,
-    h('footer', { class: 'status-bar' }, syncStatus, h('span', { class: 'grow' }), tableChip, langChip, wcChip, wordInfo, cursorInfo));
+    h('footer', { class: 'status-bar' }, syncStatus, h('span', { class: 'grow' }), tableChip, figureChip, langChip, wcChip, wordInfo, cursorInfo));
   applyFont();
 
   const compileBtn = h('button', { class: 'btn primary compile-btn', onclick: () => compile() }, icon('refresh'), h('span', { class: 'lbl' }, 'Recompile'));
@@ -434,6 +486,7 @@ export async function renderProject(root, projectId) {
         completionSource: latexCompletions(() => ({ ...state.symbols, files: state.files.filter((f) => f.type === 'file').map((f) => f.path) })),
         onCompile: () => compile(),
         onLocalEdit: () => onLocalEdit(),
+        onImageFiles: (files) => openFigure(files),
         onUpdate: (view, docChanged) => updateStatus(view, docChanged),
       });
       if (current.pendingLine) current.editor.gotoLine(current.pendingLine);
@@ -494,6 +547,10 @@ export async function renderProject(root, projectId) {
     const canEditTable = inTable && canEdit();
     tableChip.hidden = !canEditTable;
     toolbar.querySelector('.table-btn')?.classList.toggle('active', canEditTable);
+    const inFigure = !inTable && canEdit() && state.current?.editor?.isLatex
+      && !!findFigureAt(view.state.sliceDoc(from, Math.min(view.state.doc.length, head + 20000)), head - from);
+    figureChip.hidden = !inFigure;
+    toolbar.querySelector('.figure-btn')?.classList.toggle('active', inFigure);
     if (!docChanged) return;
     clearTimeout(wordsTimer);
     wordsTimer = setTimeout(() => {
@@ -679,7 +736,10 @@ export async function renderProject(root, projectId) {
 
   let autoTimer = null;
   let symbolsTimer = null;
+  let fontTimer = null;
   function onLocalEdit() {
+    // Keep the toolbar's font and size in step with hand edits to the preamble.
+    if (state.current?.path === project.mainFile) { clearTimeout(fontTimer); fontTimer = setTimeout(() => toolbar.refreshFonts(), 2500); }
     if (state.autoCompile) {
       clearTimeout(autoTimer);
       autoTimer = setTimeout(() => compile(), 2500);
@@ -783,6 +843,7 @@ export async function renderProject(root, projectId) {
   applyRole();
   renderIssues(issuesHost, null, {});
   applyLang();
+  toolbar.refreshFonts();
   grammar.init(project.id).then(drawLangChip);
   refreshWordCount();
   const wcEvery = setInterval(() => { if (!document.hidden) refreshWordCount(); }, 45_000); // picks up co-authors' edits

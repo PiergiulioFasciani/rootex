@@ -1,7 +1,9 @@
 // Word-style formatting toolbar that writes LaTeX for you.
 import { h, icon, menu } from '../dom.js';
+import { fontControls } from './fontbar.js';
 
-export function formattingToolbar(getEditor, { onTable } = {}) {
+export function formattingToolbar(getEditor, { onTable, onFigure, projectId } = {}) {
+  const fonts = fontControls({ getEditor, projectId });
   const run = (fn) => () => { const ed = getEditor(); if (ed) fn(ed); };
   const btn = (name, title, fn) => h('button', { class: 'tool-btn', title, 'aria-label': title, onclick: run(fn) }, icon(name, 15));
 
@@ -20,20 +22,26 @@ export function formattingToolbar(getEditor, { onTable } = {}) {
     { label: 'Matrix', onClick: run((ed) => ed.insert('\\begin{pmatrix}\n  $| & b \\\\\n  c & d\n\\end{pmatrix}')) },
   ]));
 
-  return h('div', { class: 'format-toolbar', role: 'toolbar', 'aria-label': 'Formatting' },
+  const bar = h('div', { class: 'format-toolbar', role: 'toolbar', 'aria-label': 'Formatting' },
     headingBtn,
+    h('span', { class: 'tool-sep' }),
+    ...fonts.elements,
     h('span', { class: 'tool-sep' }),
     btn('bold', 'Bold (Ctrl+B)', (ed) => ed.wrap('\\textbf{', '}', 'bold text')),
     btn('italic', 'Italic (Ctrl+I)', (ed) => ed.wrap('\\textit{', '}', 'italic text')),
+    ...fonts.styleElements,
+    ...fonts.colorElements,
     h('span', { class: 'tool-sep' }),
     btn('list', 'Bulleted list', (ed) => ed.insert('\\begin{itemize}\n  \\item $sel$|\n\\end{itemize}\n')),
     btn('list-ordered', 'Numbered list', (ed) => ed.insert('\\begin{enumerate}\n  \\item $sel$|\n\\end{enumerate}\n')),
     h('span', { class: 'tool-sep' }),
     mathBtn,
-    btn('image', 'Figure', (ed) => ed.insert('\\begin{figure}[ht]\n  \\centering\n  \\includegraphics[width=0.8\\linewidth]{$|}\n  \\caption{}\n  \\label{fig:}\n\\end{figure}\n')),
+    h('button', { class: 'tool-btn figure-btn', title: 'Insert or edit an image', 'aria-label': 'Image', onclick: () => { if (getEditor()) onFigure?.(); } }, icon('image', 15)),
     h('button', { class: 'tool-btn table-btn', title: 'Insert or edit a table', 'aria-label': 'Table', onclick: () => { if (getEditor()) onTable?.(); } }, icon('table', 15)),
     h('span', { class: 'tool-sep' }),
     btn('quote', 'Citation', (ed) => ed.wrap('\\cite{', '}', '')),
     btn('hash', 'Cross-reference', (ed) => ed.wrap('\\ref{', '}', '')),
     btn('link', 'Link', (ed) => ed.wrap('\\href{https://}{', '}', 'link text')));
+  bar.refreshFonts = fonts.refresh;
+  return bar;
 }

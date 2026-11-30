@@ -158,7 +158,7 @@ const reindentOnEnd = EditorState.languageData.of(() => [{ indentOnInput: /^\s*(
 // ------------------------------------------------------------------ spell check (prose only)
 
 const noSpell = Decoration.mark({ attributes: { spellcheck: 'false' } });
-const NON_PROSE = /%.*$|\\begin\{(?:tabular\*?|tabularx|tabulary|longtable|array|tabu|tblr|longtblr|minipage|wrapfigure|wraptable|multicols\*?|subfigure|subtable)\}(?:\[[^\]]*\])?(?:\{[^}]*\})*(?:\[[^\]]*\])?|\$[^$]*\$|\\\([\s\S]*?\\\)|\\(?:label|ref|eqref|cref|Cref|autoref|pageref|nameref|cite[a-zA-Z]*|usepackage|RequirePackage|documentclass|begin|end|input|include|includegraphics|bibliography[a-z]*|addbibresource|url|href|texttt|path|newcommand|renewcommand|newenvironment|graphicspath|hspace|vspace|setlength|newtheorem|ref\*)\*?(?:\[[^\]]*\])*(?:\{[^}]*\})?|\\[a-zA-Z@]+\*?/g;
+const NON_PROSE = /%.*$|\\begin\{(?:tabular\*?|tabularx|tabulary|longtable|array|tabu|tblr|longtblr|minipage|wrapfigure|wraptable|multicols\*?|subfigure|subtable)\}(?:\[[^\]]*\])?(?:\{[^}]*\})*(?:\[[^\]]*\])?|\$[^$]*\$|\\\([\s\S]*?\\\)|\\(?:label|ref|eqref|cref|Cref|autoref|pageref|nameref|cite[a-zA-Z]*|usepackage|RequirePackage|documentclass|begin|end|input|include|includegraphics|bibliography[a-z]*|addbibresource|url|href|texttt|path|newcommand|renewcommand|newenvironment|graphicspath|hspace|vspace|setlength|newtheorem|ref\*|adjincludegraphics|fontfamily|fontsize|sethlcolor|color|textcolor|colorbox|fcolorbox|definecolor|captionof|setcounter|addtocounter)(?![a-zA-Z@])\*?(?:\[[^\]]*\])*(?:\{[^}]*\})?(?:\[[^\]]*\])?|\\[a-zA-Z@]+\*?/g;
 
 const spellPlugin = ViewPlugin.fromClass(class {
   constructor(view) { this.decorations = this.build(view); }

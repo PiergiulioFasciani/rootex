@@ -24,6 +24,8 @@ import {
 import { forwardSearch, reverseSearch } from './synctex.js';
 import { buildOutline } from './outline.js';
 import { CATEGORIES, getTemplate, listTemplates, materialize } from './templates.js';
+import { analysePreamble, applyPreamble } from './preamble.js';
+import { fontCatalogue } from './fonts.js';
 import { SPELL_LANGS, detectLanguage, wcSettings, cleanWcSettings, countProject, checkGrammar, renderCsv } from './writing.js';
 
 const MAX_PROJECT_BYTES = 500 * 1024 * 1024;
@@ -106,6 +108,40 @@ projectsRouter.get('/', (req, res) => {
      WHERE m.user_id = ? ORDER BY p.updated_at DESC`
   ).all(req.user.id);
   res.json({ projects: rows.map((r) => ({ ...projectJson(r, r.role), ownerName: r.owner_name })) });
+});
+
+// Document font, size and packages, for the formatting toolbar (always the main file's preamble).
+function mainText(project) {
+  const main = project.main_file || 'main.tex';
+  if (!fs.existsSync(absFile(project.id, main))) throw new HttpError(404, `The main file ${main} doesn't exist.`);
+  return { main, text: readText(project.id, main) };
+}
+
+projectsRouter.get('/:id/preamble', (req, res) => {
+  const { project } = load(req, 'viewer');
+  const { main, text } = mainText(project);
+  res.json({ main, ...analysePreamble(text), fonts: fontCatalogue() });
+});
+
+projectsRouter.post('/:id/preamble', (req, res) => {
+  const { project } = load(req, 'editor');
+  const { main, text } = mainText(project);
+  const { font, size, packages } = req.body || {};
+  let next;
+  try {
+    next = applyPreamble(text, {
+      font: font === undefined ? undefined : String(font),
+      size: size ? String(size) : undefined,
+      packages: Array.isArray(packages) ? packages.slice(0, 10) : [],
+    });
+  } catch (err) {
+    throw new HttpError(400, err.message);
+  }
+  if (next !== text) {
+    setText(project.id, main, next); // live for everyone editing main.tex
+    noteActivity(project.id, req.user.id);
+  }
+  res.json({ main, changed: next !== text, ...analysePreamble(next) });
 });
 
 projectsRouter.get('/templates', (_req, res) => {

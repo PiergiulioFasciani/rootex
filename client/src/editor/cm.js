@@ -72,7 +72,7 @@ const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-
  * Create an editor bound to a Y.Text.
  * Hooks: onCompile(), onLocalEdit(), completionSource(context)
  */
-export function createEditor({ parent, ytext, awareness, readOnly, completionSource, onCompile, onLocalEdit, onUpdate, isLatex }) {
+export function createEditor({ parent, ytext, awareness, readOnly, completionSource, onCompile, onLocalEdit, onUpdate, isLatex, onImageFiles }) {
   const readOnlyComp = new Compartment();
   // Reserved for the upcoming visual (WYSIWYM) mode: decorations that render LaTeX inline.
   const visualComp = new Compartment();
@@ -95,6 +95,25 @@ export function createEditor({ parent, ytext, awareness, readOnly, completionSou
         highlightSelectionMatches(), EditorView.lineWrapping, searchExtension(),
         darkComp.of(EditorView.darkTheme.of(isDark())),
         isLatex ? [StreamLanguage.define(stex), latexStructure(), spellCheck(), grammarCheck(), issueHandlers()] : [],
+        // Paste or drop images straight into a LaTeX file: open the image dialog with them.
+        isLatex && onImageFiles ? EditorView.domEventHandlers({
+          paste(e) {
+            const files = [...(e.clipboardData?.files || [])].filter((f) => /^image\//.test(f.type) || f.type === 'application/pdf');
+            if (!files.length) return false;
+            e.preventDefault();
+            onImageFiles(files);
+            return true;
+          },
+          drop(e, view) {
+            const files = [...(e.dataTransfer?.files || [])].filter((f) => /^image\//.test(f.type) || /\.(pdf|eps)$/i.test(f.name));
+            if (!files.length) return false;
+            e.preventDefault();
+            const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+            if (pos != null) view.dispatch({ selection: { anchor: pos } });
+            onImageFiles(files);
+            return true;
+          },
+        }) : [],
         autocompletion({ override: completionSource ? [completionSource] : [], activateOnTyping: true, icons: false }),
         Prec.high(keymap.of([
           { key: 'Mod-s', preventDefault: true, run: () => { onCompile?.(); return true; } },
@@ -134,6 +153,8 @@ export function createEditor({ parent, ytext, awareness, readOnly, completionSou
     },
     wrap(before, after, placeholder) { wrapSelection(view, before, after, placeholder); view.focus(); },
     insert(snippet) { insertSnippet(view, snippet); view.focus(); },
+    hasSelection() { return !view.state.selection.main.empty; },
+    selectedText() { const r = view.state.selection.main; return view.state.sliceDoc(r.from, r.to); },
     gotoLine(line) {
       const n = Math.max(1, Math.min(line, view.state.doc.lines));
       const l = view.state.doc.line(n);

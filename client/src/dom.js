@@ -53,6 +53,17 @@ const ICONS = {
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   bold: '<path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/>',
   italic: '<path d="M19 4h-9M14 20H5M15 4L9 20"/>',
+  underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4M4 20h16"/>',
+  strike: '<path d="M16 5.5A4.5 4.5 0 0 0 12 4c-2.5 0-4.5 1.4-4.5 3.5 0 1.5 1 2.4 2.5 3M4 12h16M8 18.5A5 5 0 0 0 12 20c2.8 0 5-1.5 5-3.8 0-1-.4-1.8-1-2.4"/>',
+  highlighter: '<path d="M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+  'rotate-left': '<path d="M3 2v6h6"/><path d="M3.5 13a9 9 0 1 0 2.2-8.4L3 8"/>',
+  'rotate-right': '<path d="M21 2v6h-6"/><path d="M20.5 13a9 9 0 1 1-2.2-8.4L21 8"/>',
+  'flip-h': '<path d="M12 3v18M8 7l-5 5 5 5V7zM16 7l5 5-5 5V7z"/>',
+  crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>',
+  frame: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="10" height="10"/>',
+  'align-left': '<path d="M3 6h18M3 12h12M3 18h16"/>',
+  'align-center': '<path d="M3 6h18M6 12h12M4 18h16"/>',
+  'align-right': '<path d="M3 6h18M9 12h12M5 18h16"/>',
   heading: '<path d="M6 4v16M18 4v16M6 12h12"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   'list-ordered': '<path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
@@ -165,25 +176,56 @@ export function confirmDialog(title, message, { okLabel = 'Confirm', danger = fa
 }
 
 /** Small dropdown menu anchored to a button. items: [{label, icon, onClick, danger, disabled}] or '-' */
-export function menu(anchor, items) {
+export function menu(anchor, items, { className = '' } = {}) {
   document.querySelectorAll('.menu-pop').forEach((m) => m.remove());
   const r = anchor.getBoundingClientRect();
-  const pop = h('div', { class: 'menu-pop', role: 'menu' },
+  const pop = h('div', { class: `menu-pop ${className}`, role: 'menu' },
     items.filter(Boolean).map((it) => {
       if (it === '-') return h('div', { class: 'menu-sep' });
       if (it.header) return h('div', { class: 'menu-header' }, it.note && h('span', { class: 'menu-note' }, it.note), it.header);
       return h('button', {
-        class: `menu-item ${it.danger ? 'danger' : ''} ${it.strong ? 'strong' : ''}`, role: 'menuitem', disabled: it.disabled,
+        class: `menu-item ${it.danger ? 'danger' : ''} ${it.strong ? 'strong' : ''} ${it.checked ? 'checked' : ''}`,
+        role: it.checked === undefined ? 'menuitem' : 'menuitemradio', 'aria-checked': it.checked === undefined ? null : String(!!it.checked),
+        disabled: it.disabled, title: it.title || null, style: it.style || null,
         onclick: () => { pop.remove(); it.onClick(); },
-      }, it.icon && icon(it.icon, 14), it.label);
+      }, it.icon && icon(it.icon, 14), it.label, it.hint && h('span', { class: 'menu-hint' }, it.hint));
     }));
+  document.body.append(pop);
+  // Fit in the larger of the spaces below and above the button; scroll inside if needed.
+  const below = window.innerHeight - r.bottom - 12;
+  const above = r.top - 12;
+  const downward = pop.offsetHeight <= below || below >= above;
+  Object.assign(pop.style, { maxHeight: `${Math.max(140, downward ? below : above)}px`, overflowY: 'auto' });
+  const left = Math.min(r.left, window.innerWidth - pop.offsetWidth - 8);
+  const top = downward ? r.bottom + 4 : r.top - pop.offsetHeight - 4;
+  Object.assign(pop.style, { left: `${Math.max(8, left)}px`, top: `${Math.max(8, top)}px` });
+  const away = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', away, true); } };
+  setTimeout(() => document.addEventListener('mousedown', away, true), 0);
+  (pop.querySelector('button.checked:not([disabled])') || pop.querySelector('button:not([disabled])'))?.focus();
+  pop.addEventListener('keydown', (e) => {
+    const btns = [...pop.querySelectorAll('button:not([disabled])')];
+    const i = btns.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); btns[(i + (e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length]?.focus(); }
+    if (e.key === 'Escape') { e.preventDefault(); pop.remove(); anchor.focus?.(); }
+  });
+  return pop;
+}
+
+/** A positioned popover holding arbitrary content; closes on outside click or Escape. */
+export function popover(anchor, content, { className = '' } = {}) {
+  document.querySelectorAll('.menu-pop').forEach((m) => m.remove());
+  const r = anchor.getBoundingClientRect();
+  const pop = h('div', { class: `menu-pop ${className}`, role: 'dialog' }, content);
   document.body.append(pop);
   const left = Math.min(r.left, window.innerWidth - pop.offsetWidth - 8);
   const top = r.bottom + pop.offsetHeight + 4 > window.innerHeight ? r.top - pop.offsetHeight - 4 : r.bottom + 4;
-  Object.assign(pop.style, { left: `${Math.max(8, left)}px`, top: `${top}px` });
-  const away = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', away, true); } };
+  Object.assign(pop.style, { left: `${Math.max(8, left)}px`, top: `${Math.max(8, top)}px` });
+  const close = () => { pop.remove(); document.removeEventListener('mousedown', away, true); };
+  const away = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) close(); };
   setTimeout(() => document.addEventListener('mousedown', away, true), 0);
-  pop.querySelector('button:not([disabled])')?.focus();
+  pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); anchor.focus?.(); } });
+  pop.querySelector('button, input')?.focus();
+  return { el: pop, close };
 }
 
 export function timeAgo(ts) {

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { config } from './config.js';
+import { previewPath } from './fonts.js';
 import { db, now } from './db.js';
 import { HttpError } from './util.js';
 import { authRouter, attachUser, csrfGuard, userFromCookieHeader, purgeExpiredSessions } from './auth.js';
@@ -44,6 +45,12 @@ app.get('/api/grammar/status', (req, res) => {
   res.json({ enabled, mode });
 });
 app.get('/api/health', (_req, res) => res.json({ ok: true, version: config.version }));
+app.get('/api/fonts/:id/preview', (req, res) => {
+  const file = previewPath(String(req.params.id));
+  if (!file) return res.status(404).end();
+  res.set('Cache-Control', 'public, max-age=604800');
+  res.type(file.endsWith('.ttf') ? 'font/ttf' : 'font/otf').sendFile(file);
+});
 app.get('/api/about', (_req, res) => res.json({ name: 'RooTeX', version: config.version, license: 'AGPL-3.0-or-later', sourceUrl: config.sourceUrl }));
 app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));
 

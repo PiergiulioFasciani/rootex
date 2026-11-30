@@ -98,6 +98,10 @@ const EXPLAIN = [
   [/Empty [`']thebibliography' environment/i, () =>
     'The bibliography is empty because nothing is cited yet. Add \\cite{…} commands, or remove the bibliography.'],
   [/No \\author given/i, () => 'Add \\author{…} before \\maketitle.'],
+  [/wrapfigure used inside a conflicting environment|Stationary wrapfigure forced to float/i, () =>
+    'An image with text wrapping must sit just before a paragraph of plain text: not inside a list or abstract, and not right before a heading, list or another figure. Move it, or switch it to the “Figure” layout.'],
+  [/Collapsing two consecutive wrapfigures|wrapfigure.*overlap/i, () =>
+    'Two text-wrapped images are too close together. Put a paragraph between them.'],
   [/BibTeX could not open/i, () =>
     'Check that the name in \\bibliography{…} matches your .bib file (without “.bib”), and that the bibliography style exists.'],
 ];

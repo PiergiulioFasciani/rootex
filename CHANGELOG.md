@@ -16,6 +16,19 @@ All notable changes to RooTeX are listed here. Versions follow [semantic version
   per section**.
 - The Issues panel explains common LaTeX errors and warnings in plain language and suggests a
   fix.
+- **Font controls in the toolbar**, as in Word: font, size, underline, strikethrough, text
+  colour and highlight. With a selection they style the selection; without one, font and size
+  change the whole document by editing the main file's preamble (live for co-authors). 26
+  fonts, each tested to compile; the menu previews them in their real typeface and shows
+  which need `texlive-fonts-extra`.
+- **Image dialog:** add images by upload, paste, drag and drop or from the project; set size
+  (% of the text width or cm), rotation, mirroring, crop (drag on the picture), border, caption
+  and label; lay them out in line, as a floating figure (with placement), or with text
+  wrapping; combine several into panels (a), (b)… An **Edit image** chip reopens existing
+  figures, including hand-written ones (code the dialog doesn't understand is kept).
+- Pasting or dropping an image into a LaTeX file opens the image dialog.
+- Toolbar actions add the packages they need (xcolor, ulem, soul, graphicx, adjustbox,
+  wrapfig, subcaption, float) to the preamble automatically.
 
 ### Changed
 - Harmless package notices (epstopdf, font substitutions, "unused global option", …) and
@@ -24,6 +37,11 @@ All notable changes to RooTeX are listed here. Versions follow [semantic version
 - The paper template is now a single file.
 
 ### Fixed
+- Menus taller than the window now fit and scroll instead of running off screen.
+- The spell checker no longer checks image paths, environment options like `[htbp]` and
+  colour or font arguments.
+- The workspace adapts to any window size: toolbars give way to icons, and narrow windows
+  show the file panel plus one pane, or one pane at a time on phones.
 - The editor no longer jumps the PDF to the cursor after every compile (including when a
   project opens); "Find in PDF" now happens only when you ask for it.
 - Layout warnings ("Overfull \\hbox…") lost their line numbers and were wrongly merged.
