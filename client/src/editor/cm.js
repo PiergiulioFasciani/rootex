@@ -19,7 +19,8 @@ import { spellCheck } from './spell.js';
 import { grammarCheck } from './grammar.js';
 import { issueHandlers } from './issues.js';
 import { reviewExtension, suggestingCompartment, suggestingOn } from './review.js';
-import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, acceptCompletion } from '@codemirror/autocomplete';
+import { latexEditing } from './latex-editing.js';
 import { tags as t } from '@lezer/highlight';
 import { yCollab } from 'y-codemirror.next';
 import * as Y from 'yjs';
@@ -65,6 +66,19 @@ const theme = EditorView.theme({
   '.cm-specialChar': { color: 'var(--danger)' },
   '.cm-ySelectionInfo': { fontFamily: 'var(--sans)', fontSize: '11px', fontWeight: '600', padding: '1px 6px', borderRadius: '4px 4px 4px 0', opacity: 1, top: '-1.35em' },
   '.cm-line.cm-error-line': { backgroundColor: 'var(--error-line)' },
+  '.cm-ref-link': { textDecoration: 'underline', textDecorationColor: 'var(--accent)', cursor: 'pointer', color: 'var(--accent)' },
+  '.cm-ref-tip': { padding: '6px 9px', fontSize: '12.5px', maxWidth: '380px', lineHeight: 1.4, fontFamily: 'var(--sans)' },
+  '.cm-ref-tip .strong': { fontWeight: 600 },
+  '.cm-ref-tip .muted': { color: 'var(--text-muted)' },
+  '.cm-ref-tip .warn': { color: 'var(--danger)' },
+  '.cm-ref-tip .small': { fontSize: '11px', marginTop: '3px' },
+  '.cm-env-match': { backgroundColor: 'var(--bracket-match)', borderRadius: '2px' },
+  '.cm-snippetField': { backgroundColor: 'var(--selection-match)', borderRadius: '2px' },
+  '.cm-snippetFieldPosition': { borderLeft: '1px dotted var(--accent)' },
+  '.cm-tooltip.cm-completionInfo': { padding: '6px 8px', maxWidth: '420px' },
+  '.cm-snippet-preview': { margin: 0, fontFamily: 'var(--mono)', fontSize: '12px', lineHeight: 1.45, whiteSpace: 'pre', color: 'var(--text-muted)' },
+  '.cm-tooltip-autocomplete > ul > li': { padding: '2px 8px' },
+  '.cm-completionDetail': { marginLeft: '10px', fontStyle: 'normal', color: 'var(--text-faint)', fontSize: '0.88em' },
 });
 
 const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -73,7 +87,7 @@ const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-
  * Create an editor bound to a Y.Text.
  * Hooks: onCompile(), onLocalEdit(), completionSource(context)
  */
-export function createEditor({ parent, ytext, awareness, readOnly, completionSource, onCompile, onLocalEdit, onUpdate, isLatex, onImageFiles, review }) {
+export function createEditor({ parent, ytext, awareness, readOnly, completionSource, onCompile, onLocalEdit, onUpdate, isLatex, onImageFiles, review, onFollow, symbols, onNotice }) {
   const readOnlyComp = new Compartment();
   // Reserved for the upcoming visual (WYSIWYM) mode: decorations that render LaTeX inline.
   const visualComp = new Compartment();
@@ -116,7 +130,11 @@ export function createEditor({ parent, ytext, awareness, readOnly, completionSou
             return true;
           },
         }) : [],
-        autocompletion({ override: completionSource ? [completionSource] : [], activateOnTyping: true, icons: false }),
+        // Tab accepts the highlighted completion (Enter does too); otherwise Tab moves between a
+        // snippet's fields, nests an empty list item, or indents.
+        Prec.highest(keymap.of([{ key: 'Tab', run: acceptCompletion }])),
+        isLatex ? latexEditing({ onFollow, symbols, onNotice }) : [],
+        autocompletion({ override: completionSource ? [completionSource] : [], activateOnTyping: true, icons: false, maxRenderedOptions: 80 }),
         Prec.high(keymap.of([
           { key: 'Mod-s', preventDefault: true, run: () => { onCompile?.(); return true; } },
           { key: 'Mod-Enter', preventDefault: true, run: () => { onCompile?.(); return true; } },

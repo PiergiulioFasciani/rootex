@@ -500,16 +500,24 @@ projectsRouter.get('/:id/output/:kind', (req, res) => {
   res.type('application/pdf').sendFile(abs);
 });
 
-// Labels and bibliography keys, for \ref{} and \cite{} autocompletion.
+// Labels, bibliography keys and the project's own commands and environments, for autocompletion.
 projectsRouter.get('/:id/symbols', (req, res) => {
   const { project } = load(req, 'viewer');
   const labels = [];
   const citations = [];
+  const commands = [];
+  const environments = [];
   for (const f of listTree(project.id)) {
     if (f.type !== 'file' || f.size > 2_000_000) continue;
     if (f.path.endsWith('.tex')) {
       const text = readText(project.id, f.path);
       for (const m of text.matchAll(/\\label\{([^}]+)\}/g)) labels.push({ label: m[1], file: f.path });
+      // the project's own commands and environments, for autocompletion
+      for (const m of text.matchAll(/\\(?:newcommand|renewcommand|providecommand|DeclareMathOperator|DeclareRobustCommand)\*?\s*\{?\\([a-zA-Z@]+)\}?\s*(?:\[(\d)\])?(\[[^\]]*\])?/g)) {
+        commands.push({ name: m[1], args: Number(m[2] || 0) - (m[3] ? 1 : 0), optional: !!m[3], file: f.path });
+      }
+      for (const m of text.matchAll(/\\def\s*\\([a-zA-Z@]+)(#\d)*/g)) commands.push({ name: m[1], args: m[2] ? (m[0].match(/#/g) || []).length : 0, file: f.path });
+      for (const m of text.matchAll(/\\(?:newenvironment|renewenvironment|newtheorem|declaretheorem)\*?\s*\{([^}]+)\}/g)) environments.push({ name: m[1].trim(), file: f.path });
     } else if (f.path.endsWith('.bib')) {
       const text = readText(project.id, f.path);
       for (const m of text.matchAll(/@(\w+)\s*\{\s*([^,\s]+)\s*,([\s\S]*?)(?=\n\s*@|$)/g)) {
@@ -520,7 +528,7 @@ projectsRouter.get('/:id/symbols', (req, res) => {
       }
     }
   }
-  res.json({ labels, citations });
+  res.json({ labels, citations, commands, environments });
 });
 
 projectsRouter.get('/:id/chat', (req, res) => {

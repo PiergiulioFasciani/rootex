@@ -2,6 +2,35 @@
 
 All notable changes to RooTeX are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- **Whole blocks from a few letters:** type `\itemize`, `\figure`, `\table`, `\align`,
+  `\frame`… (or pick from `\begin{`) and press Tab: the complete environment is inserted, with
+  Tab stops for its parts (a figure's width, file, caption and label; a table's columns and
+  headers). Commands with arguments work the same way: `\frac` → `\frac{numerator}{denominator}`.
+- **Lists that behave like Word:** Enter on an `\item` starts the next one, Enter on an empty
+  `\item` leaves the list, Tab / Shift+Tab on an empty `\item` nests it or moves it back out;
+  Shift+Enter makes a plain new line.
+- **Environments close themselves:** Enter after `\begin{…}` adds the matching `\end{…}`;
+  renaming `\begin{x}` renames its `\end{x}`; the matching `\begin`/`\end` is highlighted; `\end{`
+  suggests the environment that is still open; new lines are indented to their environment.
+- **Typing helpers:** `$` pairs up (and wraps a selection in `$…$`); `\[`, `\(` and `\{` close
+  themselves; Backspace removes an empty pair.
+- **Follow references:** Ctrl+click (⌘-click) or F12 on `\ref`, `\cite`, `\input` and
+  `\includegraphics` opens the label, the bibliography entry or the file; hovering a citation
+  shows its authors and title, hovering a reference shows where the label is.
+- **Label suggestions:** `\label{` proposes a name from the caption or section title
+  (`fig:growth-economy`, `sec:introduction`).
+- The project's own `\newcommand`s and environments appear in autocompletion, with Tab stops
+  for their arguments.
+- Text pasted from Word, a web page or an email has `% & # _ $` escaped so LaTeX prints them.
+- A **Keyboard shortcuts** sheet, and switches for the typing helpers, in the ⋯ menu above the
+  editor.
+
+### Fixed
+- Tab now accepts the highlighted autocompletion (it used to indent the line instead).
+
 ## [0.2.0]
 
 ### Added

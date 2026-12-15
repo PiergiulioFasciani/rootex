@@ -18,6 +18,8 @@ import { splitDialog } from './split.js';
 import { sectionPath } from './latex-structure.js';
 import { foldAll, unfoldAll } from '@codemirror/language';
 import { latexCompletions } from './completions.js';
+import { typingPrefs } from './latex-editing.js';
+import { shortcutsDialog } from './shortcuts.js';
 import { formattingToolbar } from './toolbar.js';
 import { FileTree } from './filetree.js';
 import { PdfViewer } from './pdfviewer.js';
@@ -247,12 +249,20 @@ export async function renderProject(root, projectId) {
   const moreBtn = h('button', { class: 'icon-btn small', title: 'More', 'aria-label': 'More editor actions' }, icon('more', 15));
   moreBtn.addEventListener('click', () => {
     const ed = state.current?.editor;
+    const prefs = typingPrefs.get();
     menu(moreBtn, [
       { label: 'Split sections into files…', icon: 'scissors', disabled: !ed?.isLatex || !canEdit(), onClick: () => openSplit() },
       { label: 'Tidy up layout (Shift+Alt+F)', icon: 'wand', disabled: !ed?.isLatex || !canEdit(), onClick: () => runTidy() },
       '-',
       { label: 'Collapse all sections', icon: 'fold-all', disabled: !ed, onClick: () => foldAll(ed.view) },
       { label: 'Expand everything', icon: 'unfold-all', disabled: !ed, onClick: () => unfoldAll(ed.view) },
+      '-',
+      { header: 'Typing helpers' },
+      { label: 'Close environments, continue lists', hint: 'Enter after \\begin{…}, new \\item on Enter', checked: prefs.environments, onClick: () => typingPrefs.set('environments', !prefs.environments) },
+      { label: 'Pair $ $, \\[ \\] and \\( \\)', checked: prefs.pairs, onClick: () => typingPrefs.set('pairs', !prefs.pairs) },
+      { label: 'Escape % & # _ $ in pasted text', checked: prefs.pasteEscape, onClick: () => typingPrefs.set('pasteEscape', !prefs.pasteEscape) },
+      '-',
+      { label: 'Keyboard shortcuts…', icon: 'keyboard', onClick: () => shortcutsDialog() },
     ]);
   });
   const modeBtn = h('button', { class: 'mode-btn', type: 'button', 'aria-haspopup': 'menu' });
@@ -507,6 +517,44 @@ export async function renderProject(root, projectId) {
     tree.update({ active: null });
   }
 
+  // ------------------------------------------------------------------ Ctrl+click on \ref, \cite, \input…
+  async function openAndFind(path, find) {
+    if (state.current?.path !== path) await openFile(path);
+    for (let i = 0; i < 40 && !(state.current?.path === path && state.current.editor); i++) await new Promise((r) => setTimeout(r, 100));
+    const ed = state.current?.editor;
+    if (!ed) return false;
+    const text = ed.view.state.doc.toString();
+    const m = find instanceof RegExp ? find.exec(text) : (() => { const i = text.indexOf(find); return i < 0 ? null : { index: i, 0: find }; })();
+    if (!m) return false;
+    const line = ed.view.state.doc.lineAt(m.index);
+    ed.gotoLine(line.number, m.index - line.from, m[0].length);
+    return true;
+  }
+
+  async function followReference(ref) {
+    const files = state.files.filter((f) => f.type === 'file').map((f) => f.path);
+    const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (ref.kind === 'file') {
+      const from = state.current?.path || '';
+      const dir = from.includes('/') ? from.slice(0, from.lastIndexOf('/') + 1) : '';
+      const name = ref.name.replace(/^\.\//, '');
+      const exts = ref.command.startsWith('includegraphics') ? ['', '.pdf', '.png', '.jpg', '.jpeg', '.eps'] : ref.command.startsWith('bibliography') || ref.command === 'addbibresource' ? ['', '.bib'] : ['', '.tex'];
+      const found = exts.flatMap((e) => [name + e, dir + name + e]).find((c) => files.includes(c));
+      if (!found) return toast(`There is no file “${ref.name}” in this project.`, 'error');
+      return openFile(found);
+    }
+    if (ref.kind === 'label') {
+      const defs = (state.symbols.labels || []).filter((l) => l.label === ref.name);
+      const order = [...new Set([...defs.map((d) => d.file), state.current?.path].filter(Boolean))];
+      for (const f of order) if (await openAndFind(f, new RegExp(`\\\\label\\{${esc(ref.name)}\\}`))) return;
+      return toast(`There is no \\label{${ref.name}} in the project.`, 'error');
+    }
+    const entry = (state.symbols.citations || []).find((c) => c.key === ref.name);
+    const order = [...new Set([entry?.file, ...files.filter((f) => f.endsWith('.bib'))].filter(Boolean))];
+    for (const f of order) if (await openAndFind(f, new RegExp(`@\\w+\\s*\\{\\s*${esc(ref.name)}\\s*,`))) return;
+    toast(`There is no entry “${ref.name}” in the project’s .bib files.`, 'error');
+  }
+
   async function openFile(path) {
     const entry = state.files.find((f) => f.path === path && f.type === 'file');
     if (!entry) return;
@@ -564,6 +612,9 @@ export async function renderProject(root, projectId) {
         onCompile: () => compile(),
         onLocalEdit: () => onLocalEdit(),
         onImageFiles: (files) => openFigure(files),
+        onFollow: (ref) => followReference(ref),
+        symbols: () => state.symbols,
+        onNotice: (text) => toast(text, 'info', 6000),
         onUpdate: (view, docChanged) => {
           updateStatus(view, docChanged);
           if (sideTab === 'review') scheduleReviewDraw();
