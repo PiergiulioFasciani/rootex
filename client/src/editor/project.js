@@ -462,6 +462,13 @@ export async function renderProject(root, projectId) {
       case 'compiling':
         if (msg.by.id !== me.id) compileNote.textContent = `${msg.by.name} is compiling…`;
         break;
+      case 'tex-installing':
+        compileNote.textContent = `Installing LaTeX package${msg.packages.length === 1 ? '' : 's'}: ${msg.packages.join(', ')}…`;
+        toast(`Installing ${msg.packages.join(', ')} — LaTeX packages are added the first time a document needs them.`, 'info', 5000);
+        break;
+      case 'tex-installed':
+        compileNote.textContent = 'Packages installed, compiling again…';
+        break;
       case 'compiled':
         if (msg.by.id !== me.id) {
           compileNote.textContent = `Updated by ${msg.by.name}`;

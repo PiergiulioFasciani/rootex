@@ -2,9 +2,22 @@
 
 All notable changes to RooTeX are listed here. Versions follow [semantic versioning](https://semver.org).
 
-## [Unreleased]
+## [0.3.0]
 
 ### Added
+- **Desktop app for Windows, macOS and Linux**: install by double-clicking, no command line.
+  It runs RooTeX on your computer and signs you in automatically; your projects live in your
+  own folder. See [docs/desktop.md](docs/desktop.md).
+  - **LaTeX on first run:** uses MacTeX, TeX Live, MiKTeX or TinyTeX if present; otherwise
+    downloads TinyTeX (about 75 MB) into its own folder, with a progress bar.
+  - **Missing packages are installed while compiling** (with tlmgr), like MiKTeX does.
+  - **Share on my network:** others on the same Wi-Fi join from their browser; the Share
+    dialog shows the address to send them. The app keeps running in the tray while sharing.
+  - **Updates** are checked on GitHub daily: Windows and the AppImage update themselves on
+    restart; macOS and the .deb show a download link. The database is backed up before a new
+    version first runs.
+  - Installers built by GitHub Actions for every version tag: a per-user Windows installer,
+    Mac disk images (Apple silicon and Intel), AppImage and .deb.
 - **Whole blocks from a few letters:** type `\itemize`, `\figure`, `\table`, `\align`,
   `\frame`… (or pick from `\begin{`) and press Tab: the complete environment is inserted, with
   Tab stops for its parts (a figure's width, file, caption and label; a table's columns and

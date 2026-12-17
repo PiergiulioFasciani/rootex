@@ -26,6 +26,7 @@ export function accountDialog() {
   const u = session.user;
   return modal('Account settings', (close) => {
     const name = h('input', { value: u.name, maxLength: 80 });
+    const email = h('input', { type: 'email', value: u.desktopOwner ? '' : u.email, autocomplete: 'email', placeholder: 'you@example.org' });
     const cur = h('input', { type: 'password', autocomplete: 'current-password' });
     const next = h('input', { type: 'password', autocomplete: 'new-password', minLength: 8 });
     const err = h('p', { class: 'form-error' });
@@ -37,17 +38,23 @@ export function accountDialog() {
         try {
           const body = { name: name.value };
           if (next.value) Object.assign(body, { currentPassword: cur.value, newPassword: next.value });
+          if (u.desktopOwner && email.value.trim()) body.email = email.value.trim();
           session.user = (await api.patch('/api/auth/me', body)).user;
           toast('Account updated', 'success');
           close(true);
         } catch (ex) { err.textContent = ex.message; }
       },
     },
-    h('p', { class: 'muted' }, u.email),
+    !u.desktopOwner && h('p', { class: 'muted' }, u.email),
     h('label', {}, 'Display name', name),
-    h('fieldset', {}, h('legend', {}, 'Change password (optional)'),
-      h('label', {}, 'Current password', cur),
-      h('label', {}, 'New password', next)),
+    u.desktopOwner
+      ? h('fieldset', {}, h('legend', {}, 'Sign in from other devices (optional)'),
+        h('p', { class: 'muted small' }, 'In the app you are signed in automatically. To use RooTeX from a phone, a tablet or another computer on your network, choose an email and a password.'),
+        h('label', {}, 'Email', email),
+        h('label', {}, 'Password', next))
+      : h('fieldset', {}, h('legend', {}, 'Change password (optional)'),
+        h('label', {}, 'Current password', cur),
+        h('label', {}, 'New password', next)),
     err,
     h('div', { class: 'row end' },
       h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Cancel'),

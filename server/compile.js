@@ -8,6 +8,8 @@ import { config } from './config.js';
 import { refineIssues } from './logexplain.js';
 import { filesDir, buildDir, outputDir, writeFileAtomic } from './storage.js';
 import { flushProject } from './collab.js';
+import { installMissing } from './tex-install.js';
+import { broadcast } from './events.js';
 
 export const ENGINES = { pdflatex: '-pdf', xelatex: '-xelatex', lualatex: '-lualatex' };
 
@@ -160,7 +162,19 @@ async function doCompile(project, { clean }) {
   }
 
   for (const ext of ['pdf', 'log', 'synctex.gz']) fs.rmSync(path.join(bdir, `output.${ext}`), { force: true });
-  const result = await runLatexmk(project.id, project.engine, project.main_file);
+  let result = await runLatexmk(project.id, project.engine, project.main_file);
+  // Desktop app: install missing LaTeX packages and try again (a few rounds, as one package
+  // often reveals the next).
+  const installNotes = [];
+  for (let round = 0; round < 4 && config.texAutoInstall && !result.timedOut; round++) {
+    const logNow = (fs.existsSync(path.join(bdir, 'output.log')) ? fs.readFileSync(path.join(bdir, 'output.log'), 'latin1') : '') + result.output;
+    const inst = await installMissing(logNow, (packages) => broadcast(project.id, { type: 'tex-installing', packages }));
+    if (!inst.tried) break;
+    if (!inst.installed) { installNotes.push(inst.message); break; }
+    broadcast(project.id, { type: 'tex-installed', packages: inst.packages });
+    installNotes.push(`Installed the LaTeX package${inst.packages.length === 1 ? '' : 's'} ${inst.packages.join(', ')}.`);
+    result = await runLatexmk(project.id, project.engine, project.main_file);
+  }
 
   const odir = outputDir(project.id);
   fs.mkdirSync(odir, { recursive: true });
@@ -181,6 +195,7 @@ async function doCompile(project, { clean }) {
   } else if (!log && result.code !== 0) {
     errors.unshift({ level: 'error', file: null, line: null, message: `latexmk could not run: ${result.output.slice(0, 500)}` });
   }
+  for (const note of installNotes.reverse()) errors.unshift({ level: /^Installed/.test(note) ? 'minor' : 'error', file: null, line: null, message: note });
   const errorCount = errors.filter((e) => e.level === 'error').length;
   return {
     status: result.timedOut ? 'timeout' : !hasPdf ? 'failure' : errorCount ? 'error' : 'success',

@@ -27,7 +27,7 @@ const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 export function publicUser(u) {
   if (!u) return null;
-  return { id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, color: userColor(u.id), emailVerified: !!u.email_verified_at || !mailEnabled() };
+  return { id: u.id, email: u.email, name: u.name, isAdmin: !!u.is_admin, color: userColor(u.id), emailVerified: !!u.email_verified_at || !mailEnabled(), desktopOwner: isDesktopOwner(u) };
 }
 
 function createSession(res, userId) {
@@ -146,11 +146,33 @@ function validateCredentials({ email, name, password }, { requireName = true } =
   if (typeof password !== 'string' || password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');
 }
 
+/** The account the desktop app made for the computer's owner (no password chosen yet, placeholder email). */
+export const DESKTOP_EMAIL = 'me@this.computer';
+function isDesktopOwner(u) { return config.desktop && !!u.is_admin && u.email === DESKTOP_EMAIL; }
+
 export const authRouter = express.Router();
 
 authRouter.get('/config', (_req, res) => {
   const userCount = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
   res.json({ firstRun: userCount === 0, signupMode: getSetting('signup_mode', 'invite'), sourceUrl: config.sourceUrl, version: config.version });
+});
+
+// Desktop app: the app's own window signs in as the computer's owner with a secret that only
+// the app knows (it changes every time the app starts). Only from this computer.
+authRouter.get('/desktop', async (req, res) => {
+  const token = String(req.query.token || '');
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  const ok = config.desktopToken && local && token.length === config.desktopToken.length
+    && crypto.timingSafeEqual(Buffer.from(token), Buffer.from(config.desktopToken));
+  if (!ok) throw new HttpError(403, 'Not allowed.');
+  let user = db.prepare('SELECT * FROM users WHERE is_admin = 1 ORDER BY created_at LIMIT 1').get();
+  if (!user) {
+    const name = String(req.query.name || '').trim().slice(0, 80) || 'Me';
+    user = await createUser({ email: DESKTOP_EMAIL, name, password: crypto.randomBytes(24).toString('base64url'), isAdmin: true });
+  }
+  createSession(res, user.id);
+  const next = String(req.query.next || '/');
+  res.redirect(next.startsWith('/') && !next.startsWith('//') ? next : '/');
 });
 
 authRouter.post('/register', async (req, res) => {
@@ -194,14 +216,24 @@ authRouter.get('/me', (req, res) => {
 });
 
 authRouter.patch('/me', requireUser, async (req, res) => {
-  const { name, currentPassword, newPassword } = req.body;
+  const { name, currentPassword, newPassword, email } = req.body;
+  const owner = isDesktopOwner(req.user);
+  // The desktop owner sets a real email and a password the first time they want to sign in
+  // from another device; until then they have neither.
+  if (owner && email !== undefined && normalizeEmail(email) !== req.user.email) {
+    const e = normalizeEmail(email);
+    if (!isValidEmail(e)) throw new HttpError(400, 'Please enter a valid email address.');
+    if (db.prepare('SELECT 1 FROM users WHERE email = ? AND id != ?').get(e, req.user.id)) throw new HttpError(409, 'Another account already uses this email.');
+    if (newPassword === undefined) throw new HttpError(400, 'Choose a password too, so you can sign in with this email.');
+    db.prepare('UPDATE users SET email = ? WHERE id = ?').run(e, req.user.id);
+  }
   if (name !== undefined) {
     const n = String(name).trim();
     if (!n || n.length > 80) throw new HttpError(400, 'Name must be 1–80 characters.');
     db.prepare('UPDATE users SET name = ? WHERE id = ?').run(n, req.user.id);
   }
   if (newPassword !== undefined) {
-    if (!(await verifyPassword(String(currentPassword || ''), req.user.password_hash))) {
+    if (!owner && !(await verifyPassword(String(currentPassword || ''), req.user.password_hash))) {
       throw new HttpError(400, 'Current password is incorrect.');
     }
     if (String(newPassword).length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');

@@ -33,6 +33,14 @@ export const config = {
 
   maxUploadMb: Number(env.MAX_UPLOAD_MB || 50),
 
+  // Desktop app: install missing LaTeX packages with tlmgr while compiling (only where the
+  // TeX installation belongs to the person running RooTeX).
+  texAutoInstall: env.TEX_AUTO_INSTALL === 'true',
+  tlmgr: env.TLMGR || 'tlmgr',
+  // Desktop app: a secret that lets the app's own window sign in as the computer's owner.
+  desktopToken: env.ROOTEX_DESKTOP_TOKEN || '',
+  desktop: !!env.ROOTEX_DESKTOP_TOKEN,
+
   // RooTeX is AGPL-3.0: people using a server must be able to get its source code. If you run
   // a modified version, point this at your modified code.
   sourceUrl: env.SOURCE_URL || pkg.repository?.url?.replace(/^git\+/, '').replace(/\.git$/, '') || 'https://github.com/piergiuliofasciani/rootex',

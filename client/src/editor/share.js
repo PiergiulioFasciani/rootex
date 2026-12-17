@@ -31,11 +31,26 @@ export function shareDialog(project) {
 
     async function refresh() {
       const { members, invites, links } = await api.get(`/api/projects/${project.id}/members`);
+      // In the desktop app, others reach RooTeX through this computer's network address.
+      const desk = window.rootexDesktop ? await window.rootexDesktop.info().catch(() => null) : null;
+      const base = desk?.shareUrl || location.origin;
+      const deskPanel = desk && isOwner && h('div', { class: `desk-share ${desk.share ? 'on' : ''}` },
+        desk.share
+          ? [h('div', { class: 'grow' }, h('strong', {}, 'People on your network can join'),
+            h('div', { class: 'muted small' }, 'Invite them below, then send them this address. RooTeX must stay open on this computer.'),
+            h('code', {}, desk.shareUrl)),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn small', type: 'button', onclick: async () => { await window.rootexDesktop.copy(desk.shareUrl); toast('Address copied', 'success'); } }, icon('copy', 14), 'Copy'),
+            h('button', { class: 'btn small', type: 'button', onclick: async () => { await window.rootexDesktop.setSharing(false); } }, 'Stop sharing'))]
+          : [h('div', { class: 'grow' }, h('strong', {}, 'RooTeX runs only on this computer'),
+            h('div', { class: 'muted small' }, 'To write together, let people on the same Wi-Fi or network reach it.')),
+          h('button', { class: 'btn small primary', type: 'button', onclick: async () => { await window.rootexDesktop.setSharing(true); } }, 'Share on my network')]);
       const inviteEmail = h('input', { type: 'email', placeholder: 'colleague@university.edu', required: true, 'aria-label': 'Email to invite' });
       const inviteRole = roleSelect('editor');
       const linkRole = roleSelect('viewer');
 
       clear(body,
+        deskPanel,
         isOwner && h('form', {
           class: 'invite-row', onsubmit: async (e) => {
             e.preventDefault();
@@ -74,7 +89,7 @@ export function shareDialog(project) {
               control = h('span', { class: `role-pill role-${m.role}` }, ROLE_LABELS[m.role]);
             }
             return h('div', { class: 'member' }, avatar(m, 30),
-              h('div', { class: 'grow' }, h('div', {}, m.name, m.id === session.user.id ? ' (you)' : ''), h('div', { class: 'muted small' }, m.email)),
+              h('div', { class: 'grow' }, h('div', {}, m.name, m.id === session.user.id ? ' (you)' : ''), h('div', { class: 'muted small' }, m.email === 'me@this.computer' ? 'on the computer running RooTeX' : m.email)),
               control);
           }),
           invites.map((inv) => h('div', { class: 'member pending' },
@@ -90,7 +105,7 @@ export function shareDialog(project) {
         isOwner && h('p', { class: 'muted small' }, 'Anyone with an account on this server who opens the link joins with that access. Revoke a link at any time.'),
         isOwner && h('div', { class: 'link-list' },
           links.map((l) => {
-            const url = `${location.origin}/join/${l.token}`;
+            const url = `${base}/join/${l.token}`;
             return h('div', { class: 'share-link' },
               h('span', { class: `role-pill role-${l.role}` }, ROLE_LABELS[l.role]),
               h('input', { value: url, readOnly: true, onclick: (e) => e.target.select(), 'aria-label': 'Share link' }),

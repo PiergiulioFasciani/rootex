@@ -54,7 +54,25 @@
 
 ---
 
-## Quick start
+## Download the app
+
+The easiest way to use RooTeX: an app for your computer, no command line needed.
+
+| | |
+|---|---|
+| **Windows** 10 or 11 | `RooTeX-Setup-….exe` |
+| **macOS** 12 or later | `RooTeX-…-mac-arm64.dmg` (Apple silicon) or `…-mac-x64.dmg` (Intel) |
+| **Linux** | `RooTeX-…-linux-x86_64.AppImage`, or the `.deb` for Ubuntu and Debian |
+
+**[Get them from the latest release →](https://github.com/piergiuliofasciani/rootex/releases/latest)**
+
+The first time it opens, RooTeX looks for LaTeX on your computer. If there is none, it offers to download a small one (TinyTeX, about 75 MB) that adds any other package a document needs the first time it's used. To write together, open a project's **Share** dialog and choose **Share on my network**: people on the same Wi-Fi join from their browser while RooTeX is open on your computer. RooTeX checks for new versions once a day (you can switch this off in the Help menu).
+
+The app isn't signed with a paid developer certificate yet, so the first launch needs one extra click; [here is what to do on each system](docs/desktop.md#first-launch).
+
+For a server that stays on for a whole group, use Docker instead:
+
+## Quick start (server)
 
 ### With Docker (recommended: includes TeX Live)
 
@@ -209,7 +227,7 @@ client/src/
 
 ## Roadmap
 
-RooTeX 0.2 covers writing together, compiling, history, proofreading, word counts, review (comments and suggestions) and slides. Next, roughly in this order:
+RooTeX 0.3 covers writing together, compiling, history, proofreading, word counts, review (comments and suggestions), slides, and a desktop app. Next, roughly in this order:
 
 1. **Easier for Word users:** a visual editing mode over the same LaTeX, equation previews, and more templates (theses, CVs).
 2. **Bridges:** DOCX import and export (via Pandoc), DOI lookup and Zotero, Git sync (RooTeX as a Git remote, and pushing to GitHub/GitLab/Codeberg), @mentions and notifications.

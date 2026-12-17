@@ -145,7 +145,14 @@ function shutdown() {
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+// Inside the desktop app the server runs as a child of the app, which asks it to stop politely.
+process.parentPort?.on('message', (e) => { if (e.data?.type === 'shutdown') shutdown(); });
 
+server.on('error', (err) => {
+  if (process.parentPort) { process.parentPort.postMessage({ type: 'error', code: err.code, message: err.message }); process.exit(1); }
+  throw err;
+});
 server.listen(config.port, config.host, () => {
   console.log(`RooTeX is running at http://localhost:${config.port}  (data: ${config.dataDir}, sandbox: ${config.sandbox})`);
+  process.parentPort?.postMessage({ type: 'ready', port: server.address().port });
 });

@@ -1,6 +1,6 @@
 {
   "name": "rootex",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Self-hosted, real-time collaborative LaTeX editor",
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -30,11 +30,14 @@
     "build": "node scripts/build-client.js",
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "dev": "node scripts/build-client.js && node --disable-warning=ExperimentalWarning server/index.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "desktop": "npm run build && electron .",
+    "desktop:dist": "npm run build && electron-builder --publish never"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
     "diff": "^9.0.0",
+    "electron-updater": "^6.8.11",
     "express": "^5.3.0",
     "lib0": "^0.2.120",
     "nodemailer": "^7.0.13",
@@ -57,6 +60,8 @@
     "dictionary-es": "^4.0.0",
     "dictionary-fr": "^3.0.0",
     "dictionary-it": "^2.0.0",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "hunspell-asm": "^4.0.2",
     "pdfjs-dist": "^6.5.438",
@@ -65,5 +70,115 @@
   },
   "overrides": {
     "nanoid": "^3.3.20"
-  }
+  },
+  "main": "desktop/main.js",
+  "author": {
+    "name": "Piergiulio Fasciani",
+    "url": "https://github.com/piergiuliofasciani"
+  },
+  "build": {
+    "appId": "io.github.piergiuliofasciani.rootex",
+    "productName": "RooTeX",
+    "copyright": "RooTeX contributors \u00b7 AGPL-3.0-or-later",
+    "directories": {
+      "output": "dist-desktop",
+      "buildResources": "desktop/build"
+    },
+    "files": [
+      "package.json",
+      "server/**/*",
+      "shared/**/*",
+      "public/**/*",
+      "desktop/**/*",
+      "!desktop/build/**",
+      "!**/*.map",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "asar": false,
+    "artifactName": "RooTeX-${version}-${os}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "piergiuliofasciani",
+        "repo": "rootex",
+        "releaseType": "draft"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "desktop/build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "RooTeX-Setup-${version}-${arch}.${ext}",
+      "shortcutName": "RooTeX"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/build/icon-mac.png",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "darkModeSupport": true
+    },
+    "dmg": {
+      "artifactName": "RooTeX-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "desktop/build/icon.png",
+      "category": "Office",
+      "synopsis": "Collaborative LaTeX editor",
+      "maintainer": "RooTeX contributors",
+      "syncDesktopName": true
+    },
+    "deb": {
+      "depends": [
+        "perl",
+        "xz-utils"
+      ]
+    }
+  },
+  "desktopName": "rootex.desktop"
 }
