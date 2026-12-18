@@ -2,6 +2,22 @@
 
 All notable changes to RooTeX are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## [0.4.0]
+
+### Added
+- **Automatic backups.** Once a day RooTeX backs up the database and every project's files,
+  comments and history, while it runs. Unchanged files are hard-linked to the previous backup,
+  so each one costs only what changed. Kept: daily for a week, weekly for a month, monthly
+  for half a year. Set `BACKUP_DIR` to put them on another disk.
+  - **Server administration → Backups:** list, back up now, download as `.zip`, delete, turn
+    the daily backup off. Warns when backups share a disk with the data.
+  - **Restore:** `npm run restore -- <name|folder|zip>` with RooTeX stopped; in the desktop app,
+    Help → Restore from a backup…. The current data is moved aside, never deleted.
+- **Download all my projects** (account menu): one `.zip` with a folder per project.
+- **Move a project between servers:** project menu → Download for another RooTeX gives a
+  `.rootex.zip` with files, settings, comments (anchored to their text) and history. Importing it
+  on any RooTeX brings all of that back; people are matched by email.
+
 ## [0.3.0]
 
 ### Added

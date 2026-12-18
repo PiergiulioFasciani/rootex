@@ -8,9 +8,10 @@ import { config } from './config.js';
 import { themeList, themeSample } from './slides.js';
 import { previewPath } from './fonts.js';
 import { mailAdminRouter } from './mail.js';
-import { db, now } from './db.js';
+import { db, now, getSetting, setSetting } from './db.js';
 import { HttpError } from './util.js';
-import { authRouter, attachUser, csrfGuard, userFromCookieHeader, purgeExpiredSessions, requireUser } from './auth.js';
+import { authRouter, attachUser, csrfGuard, userFromCookieHeader, purgeExpiredSessions, requireUser, requireAdmin } from './auth.js';
+import { backupAdminRouter, startBackupSchedule } from './backup.js';
 import { projectsRouter, joinRouter, getMembership } from './projects.js';
 import { adminRouter } from './admin.js';
 import { meRouter, grammarAdminRouter, grammarConfig } from './writing.js';
@@ -40,6 +41,7 @@ app.use('/api/projects', projectsRouter);
 app.use('/api/join', joinRouter);
 app.use('/api/admin/grammar', grammarAdminRouter);
 app.use('/api/admin/mail', mailAdminRouter);
+app.use('/api/admin/backups', backupAdminRouter({ requireAdmin, db, saveAll, getSetting, setSetting }));
 app.use('/api/admin', adminRouter);
 app.use('/api/me', meRouter);
 app.get('/api/grammar/status', (req, res) => {
@@ -139,6 +141,7 @@ function shutdown() {
   console.log('Saving open documents and shutting down…');
   saveAll();
   flushAllActivity();
+  try { fs.rmSync(path.join(config.dataDir, 'server.pid'), { force: true }); } catch { /* fine */ }
   server.close();
   for (const ws of wss.clients) ws.terminate();
   setTimeout(() => process.exit(0), 300).unref();
@@ -153,6 +156,9 @@ server.on('error', (err) => {
   throw err;
 });
 server.listen(config.port, config.host, () => {
+  // so that `npm run restore` can tell RooTeX is running on this data folder
+  try { fs.writeFileSync(path.join(config.dataDir, 'server.pid'), String(process.pid)); } catch { /* not fatal */ }
+  startBackupSchedule({ db, saveAll, getSetting });
   console.log(`RooTeX is running at http://localhost:${config.port}  (data: ${config.dataDir}, sandbox: ${config.sandbox})`);
   process.parentPort?.postMessage({ type: 'ready', port: server.address().port });
 });

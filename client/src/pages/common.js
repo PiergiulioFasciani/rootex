@@ -8,6 +8,7 @@ export function userMenuButton() {
   btn.addEventListener('click', () => menu(btn, [
     { label: 'Account settings', icon: 'settings', onClick: accountDialog },
     u.isAdmin && { label: 'Server administration', icon: 'shield', onClick: () => navigate('/admin') },
+    { label: 'Download all my projects', icon: 'download', hint: 'a .zip with every project you can open', onClick: () => { location.href = '/api/projects/export-all.zip'; } },
     { label: 'About RooTeX & source code', icon: 'info', onClick: aboutDialog },
     '-',
     { label: 'Sign out', icon: 'logout', onClick: async () => { await api.post('/api/auth/logout'); session.user = null; navigate('/login'); } },

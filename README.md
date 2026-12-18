@@ -145,6 +145,7 @@ All settings are environment variables.
 |---|---|---|
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Where to listen |
 | `DATA_DIR` | `./data` | Database, project files, build cache |
+| `BACKUP_DIR` | `DATA_DIR/backups` | Where the daily backups go; best on another disk |
 | `SECURE_COOKIES` | `false` | Set to `true` when served over HTTPS |
 | `SESSION_DAYS` | `30` | How long a sign-in lasts |
 | `COMPILE_TIMEOUT` | `90` | Seconds before a compile is stopped |
@@ -190,7 +191,7 @@ Spelling works out of the box. Grammar needs a LanguageTool server; pick one und
 - **Compilation without the sandbox** (the default) restricts TeX: `openin_any=p` and `openout_any=p` confine reads and writes to the project, and shell-escape is off. That is fine for a group that trusts each other. **If strangers can sign up, use the Docker sandbox** (`docker-compose.sandbox.yml`). Each compile then runs in a fresh container with no network, dropped capabilities and CPU, memory and process limits.
 - **Email addresses** are confirmed when email is set up: a new account can do nothing until its owner clicks the link sent to the address, and invitations are only claimed after that. With email off, addresses are not checked, so keep sign-up on invitation-only or domain mode and only invite people you know.
 - **Reporting vulnerabilities:** see [SECURITY.md](SECURITY.md).
-- **Backups:** everything lives in `DATA_DIR`. Copy that folder (with RooTeX stopped, or use `sqlite3 rootex.db ".backup ..."` for the database).
+- **Backups:** RooTeX backs up the database and all projects once a day into `BACKUP_DIR`, keeping a week of daily, a month of weekly and half a year of monthly backups. Restore with `npm run restore`. See [self-hosting: backups](docs/self-hosting.md#6-backups-and-updates).
 
 ---
 

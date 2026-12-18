@@ -35,6 +35,7 @@ package in `node_modules/`, and the build copies each dictionary's licence next 
 | [ws](https://github.com/websockets/ws) | MIT |
 | Yjs, y-protocols, lib0 | MIT |
 | adm-zip | MIT |
+| [yazl](https://github.com/thejoshwolfe/yazl) | MIT |
 | diff | BSD-3-Clause |
 
 Compilation uses your local [TeX Live](https://tug.org/texlive/) and `latexmk`, which are not

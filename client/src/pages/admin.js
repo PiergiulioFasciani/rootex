@@ -9,6 +9,48 @@ export async function renderAdmin(root) {
   const usersBox = h('section', { class: 'card' });
   const grammarBox = h('section', { class: 'card' });
   const mailBox = h('section', { class: 'card' });
+  const backupBox = h('section', { class: 'card' });
+
+  const mb = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`);
+  async function loadBackups() {
+    const b = await api.get('/api/admin/backups');
+    const enabled = h('input', { type: 'checkbox', checked: b.enabled });
+    enabled.addEventListener('change', async () => {
+      try { await api.put('/api/admin/backups', { enabled: enabled.checked }); toast(enabled.checked ? 'Daily backups on' : 'Daily backups off', 'success'); } catch (err) { toast(err.message, 'error'); }
+    });
+    const now = h('button', { class: 'btn primary', type: 'button' }, icon('download', 14), 'Back up now');
+    now.addEventListener('click', async () => {
+      now.disabled = true;
+      now.textContent = 'Backing up…';
+      try { const r = await api.post('/api/admin/backups', {}); toast(`Backed up ${r.backup.projects} projects (${mb(r.backup.bytes)})`, 'success'); } catch (err) { toast(err.message, 'error'); }
+      loadBackups();
+    });
+    const restoreHelp = b.desktop
+      ? 'To go back to a backup: Help → Restore from a backup… in the RooTeX menu.'
+      : ['To go back to a backup, stop RooTeX and run ', h('code', {}, 'npm run restore -- <name>'), ' (with Docker: ', h('code', {}, 'docker compose run --rm rootex npm run restore -- <name>'), '). What is there now is kept aside, not deleted.'];
+    clear(backupBox,
+      h('div', { class: 'row between' }, h('h2', {}, 'Backups'), now),
+      h('label', { class: 'check' }, enabled, h('span', {}, 'Back up every day automatically ', h('span', { class: 'muted small' }, '(the database and every project’s files, comments and history; files that didn’t change are shared between backups, so each one only costs what changed)'))),
+      h('p', { class: 'muted small' }, 'Backups go to ', h('code', {}, b.dir), '. Kept: every backup of the last week, then one a week for a month, then one a month for half a year.'),
+      b.sameDisk && h('p', { class: 'warn-note small' }, icon('alert', 14), b.desktop
+        ? ' These backups are on this computer. To survive losing the computer, also download one now and then, or copy RooTeX’s folder to another drive.'
+        : ' These backups are on the same disk as the data. To survive a disk failure, set BACKUP_DIR to another disk, or download a backup now and then.'),
+      b.backups.length
+        ? h('table', { class: 'backup-table' },
+          h('thead', {}, h('tr', {}, h('th', {}, 'When'), h('th', {}, 'Projects'), h('th', {}, 'Size'), h('th', {}, ''))),
+          h('tbody', {}, b.backups.map((x) => h('tr', {},
+            h('td', {}, new Date(x.createdAt).toLocaleString(), h('div', { class: 'muted small' }, `${x.name}${x.reason === 'manual' ? ' · made by hand' : ''}`)),
+            h('td', {}, x.projects),
+            h('td', {}, mb(x.bytes), h('div', { class: 'muted small' }, `${mb(x.newBytes)} new`)),
+            h('td', {}, h('div', { class: 'row end' },
+              h('a', { class: 'btn small', href: `/api/admin/backups/${x.name}/download` }, icon('download', 13), 'Download'),
+              h('button', { class: 'icon-btn small', type: 'button', title: 'Delete this backup', 'aria-label': 'Delete this backup', onclick: async () => {
+                if (!(await confirmDialog('Delete this backup?', `The backup from ${new Date(x.createdAt).toLocaleString()} will be removed.`, { okLabel: 'Delete', danger: true }))) return;
+                try { await api.del(`/api/admin/backups/${x.name}`); loadBackups(); } catch (err) { toast(err.message, 'error'); }
+              } }, icon('trash', 14))))))))
+        : h('p', { class: 'muted' }, 'No backups yet. The first one is made a few minutes after RooTeX starts, or click “Back up now”.'),
+      h('p', { class: 'muted small' }, restoreHelp));
+  }
 
   async function loadMail() {
     const m = await api.get('/api/admin/mail');
@@ -189,7 +231,7 @@ export async function renderAdmin(root) {
   clear(root, topbar(), h('main', { class: 'dashboard narrow' },
     h('a', { href: '/', 'data-link': true, class: 'back-link' }, icon('back'), 'Projects'),
     h('h1', {}, 'Server administration'),
-    settingsBox, mailBox, grammarBox, usersBox));
+    settingsBox, backupBox, mailBox, grammarBox, usersBox));
   document.title = 'Administration · RooTeX';
-  try { await Promise.all([loadSettings(), loadMail(), loadGrammar(), loadUsers()]); } catch (err) { toast(err.message, 'error'); }
+  try { await Promise.all([loadSettings(), loadBackups(), loadMail(), loadGrammar(), loadUsers()]); } catch (err) { toast(err.message, 'error'); }
 }

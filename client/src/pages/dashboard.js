@@ -50,6 +50,7 @@ export async function renderDashboard(root) {
       menu(more, [
         { label: 'Open', icon: 'file', onClick: () => navigate(`/project/${p.id}`) },
         { label: 'Download source (.zip)', icon: 'download', onClick: () => { location.href = `/api/projects/${p.id}/download.zip`; } },
+        (p.role === 'owner' || p.role === 'editor') && { label: 'Download for another RooTeX', icon: 'download', hint: 'with comments and history', onClick: () => { location.href = `/api/projects/${p.id}/archive.zip`; } },
         { label: 'Make a copy', icon: 'copy', onClick: () => copy(p) },
         p.role === 'owner' && { label: 'Rename', icon: 'edit', onClick: () => rename(p) },
         '-',
@@ -175,7 +176,8 @@ export async function renderDashboard(root) {
       const name = file.name.replace(/\.zip$/i, '');
       try {
         toast('Uploading…');
-        const { project } = await api.upload(`/api/projects/import?name=${encodeURIComponent(name)}`, file, 'POST');
+        const { project, imported } = await api.upload(`/api/projects/import?name=${encodeURIComponent(name)}`, file, 'POST');
+        if (imported) toast(`Imported with ${imported.comments} comment${imported.comments === 1 ? '' : 's'} and ${imported.snapshots} saved version${imported.snapshots === 1 ? '' : 's'}`, 'success', 5000);
         navigate(`/project/${project.id}`);
       } catch (err) { toast(err.message, 'error', 6000); }
     });

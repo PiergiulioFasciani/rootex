@@ -1,6 +1,6 @@
 {
   "name": "rootex",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Self-hosted, real-time collaborative LaTeX editor",
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -32,7 +32,8 @@
     "dev": "node scripts/build-client.js && node --disable-warning=ExperimentalWarning server/index.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "desktop": "npm run build && electron .",
-    "desktop:dist": "npm run build && electron-builder --publish never"
+    "desktop:dist": "npm run build && electron-builder --publish never",
+    "restore": "node --disable-warning=ExperimentalWarning server/restore.js"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
@@ -43,6 +44,7 @@
     "nodemailer": "^7.0.13",
     "ws": "^8.23.1",
     "y-protocols": "^1.0.7",
+    "yazl": "^3.3.1",
     "yjs": "^13.6.33"
   },
   "devDependencies": {

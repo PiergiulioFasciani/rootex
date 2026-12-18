@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import express from 'express';
 import AdmZip from 'adm-zip';
+import { findArchive, restoreArchiveExtras, streamProjectArchive, streamAllProjects } from './archive.js';
 import { db, newId, now, transaction } from './db.js';
 import { config } from './config.js';
 import { requireUser } from './auth.js';
@@ -193,25 +194,41 @@ projectsRouter.post('/import', rawBody, (req, res) => {
   const firstSegs = new Set(entries.map((e) => e.entryName.split('/')[0]));
   const strip = firstSegs.size === 1 && entries.every((e) => e.entryName.includes('/')) ? [...firstSegs][0].length + 1 : 0;
 
-  const name = cleanName(req.query.name || 'Imported project');
+  // A RooTeX project archive (from "Download for another RooTeX server") brings its settings,
+  // comments and history; any other zip is just files.
+  const archive = findArchive(entries);
+  const name = cleanName(archive?.manifest.project?.name || req.query.name || 'Imported project');
   const id = insertProject(req.user.id, name);
   let written = 0;
+  let extras = null;
   try {
     for (const e of entries) {
-      const rel = cleanPath(e.entryName.slice(strip)); // rejects ../ and absolute paths
+      let entryName = e.entryName.slice(strip);
+      if (archive) {
+        if (!e.entryName.startsWith(`${archive.prefix}files/`)) continue;
+        entryName = e.entryName.slice(archive.prefix.length + 6);
+      }
+      const rel = cleanPath(entryName); // rejects ../ and absolute paths
       const data = e.getData();
       written += data.length;
       if (written > MAX_PROJECT_BYTES) throw new HttpError(400, 'The archive is too large once unpacked.');
       writeFileAtomic(absFile(id, rel), data);
     }
+    db.prepare('UPDATE projects SET main_file = ? WHERE id = ?').run(guessMainFile(id), id);
+    if (archive) extras = restoreArchiveExtras(id, req.user, archive, entries);
   } catch (err) {
     db.prepare('DELETE FROM projects WHERE id = ?').run(id);
     fs.rmSync(projectDir(id), { recursive: true, force: true });
     throw err;
   }
-  db.prepare('UPDATE projects SET main_file = ? WHERE id = ?').run(guessMainFile(id), id);
-  takeSnapshot(id, { kind: 'created', userId: req.user.id, authors: [req.user.id] });
-  res.json({ project: projectJson(db.prepare('SELECT * FROM projects WHERE id = ?').get(id), 'owner') });
+  takeSnapshot(id, { kind: 'created', userId: req.user.id, authors: [req.user.id], label: archive ? 'Imported from another RooTeX' : null });
+  res.json({ project: projectJson(db.prepare('SELECT * FROM projects WHERE id = ?').get(id), 'owner'), imported: extras });
+});
+
+// Every project you can open, as one zip (a folder per project).
+projectsRouter.get('/export-all.zip', (req, res) => {
+  res.attachment(`rootex-projects-${new Date().toISOString().slice(0, 10)}.zip`).type('application/zip');
+  streamAllProjects(req.user.id, res);
 });
 
 projectsRouter.get('/:id', (req, res) => {
@@ -459,6 +476,14 @@ projectsRouter.delete('/:id/file', (req, res) => {
   deleteComments(project.id, rel);
   treeChanged(project.id, { deleted: rel }, req.user.id);
   res.json({ ok: true });
+});
+
+// Files, settings, comments and history, for importing into another RooTeX server.
+projectsRouter.get('/:id/archive.zip', (req, res) => {
+  const { project } = load(req, 'editor');
+  const safeName = project.name.replace(/[^\w.-]+/g, '_') || 'project';
+  res.attachment(`${safeName}.rootex.zip`).type('application/zip');
+  streamProjectArchive(project, res);
 });
 
 projectsRouter.get('/:id/download.zip', (req, res) => {

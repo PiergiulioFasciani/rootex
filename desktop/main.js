@@ -376,6 +376,51 @@ async function reinstallTex() {
   openMain();
 }
 
+/** Help → Restore from a backup…: pick one, stop the server, swap the data in, start again. */
+async function restoreFromBackup() {
+  process.env.DATA_DIR = dataDir; // (read by the server's config when backup.js loads)
+  const { listBackups, restoreBackup } = await import('../server/backup.js');
+  const dir = path.join(dataDir, 'backups');
+  const list = listBackups(dir).slice(0, 5);
+  const when = (b) => new Date(b.createdAt).toLocaleString();
+  const buttons = [...list.map((b) => `${when(b)} (${b.projects} projects)`), 'Another backup…', 'Cancel'];
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: 'question', buttons, cancelId: buttons.length - 1, defaultId: buttons.length - 1, noLink: true,
+    message: 'Restore which backup?',
+    detail: 'All projects go back to how they were at that moment. What is there now is kept aside in RooTeX’s folder (data/before-restore-…), not deleted.',
+  });
+  if (response === buttons.length - 1) return;
+  let source;
+  if (response < list.length) source = path.join(dir, list[response].name);
+  else {
+    const r = await dialog.showOpenDialog(mainWindow, { title: 'Choose a RooTeX backup (a .zip, or a backup folder)', defaultPath: dir, properties: ['openFile', 'openDirectory'], filters: [{ name: 'RooTeX backup', extensions: ['zip'] }] });
+    if (r.canceled || !r.filePaths[0]) return;
+    source = r.filePaths[0];
+  }
+  let tmp = null;
+  try {
+    await stopServer();
+    if (source.endsWith('.zip')) {
+      const { default: AdmZip } = await import('adm-zip');
+      tmp = path.join(dataDir, `restore-unpacked-${Date.now()}`);
+      new AdmZip(source).extractAllTo(tmp, true);
+      source = tmp;
+    }
+    const { manifest } = restoreBackup(source, dataDir);
+    log(`restored the backup from ${new Date(manifest.createdAt).toISOString()}`);
+    await startServer();
+    openMain('/');
+    dialog.showMessageBox(mainWindow, { type: 'info', message: 'Backup restored.', detail: `Your projects are back to ${new Date(manifest.createdAt).toLocaleString()}.` });
+  } catch (err) {
+    log(`restore failed: ${err.stack || err}`);
+    if (!server) await startServer().catch(() => {});
+    openMain('/');
+    dialog.showErrorBox('Could not restore', err.message);
+  } finally {
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 function buildMenu() {
   const isMac = process.platform === 'darwin';
   const template = [
@@ -398,6 +443,8 @@ function buildMenu() {
       { label: tex?.ok ? `LaTeX: ${tex.version}${tex.canInstallPackages ? ' (adds packages as needed)' : ''}` : 'LaTeX: not installed', enabled: false },
       { label: tex?.ok ? 'Reinstall LaTeX…' : 'Install LaTeX…', click: () => reinstallTex() },
       { type: 'separator' },
+      { label: 'Back up now', click: () => openMain('/admin') },
+      { label: 'Restore from a backup…', click: () => restoreFromBackup() },
       { label: 'Open RooTeX’s folder', click: () => shell.openPath(home) },
       { label: 'Report a problem', click: () => shell.openExternal('https://github.com/piergiuliofasciani/rootex/issues') },
       { label: `RooTeX ${app.getVersion()} on GitHub`, click: () => shell.openExternal('https://github.com/piergiuliofasciani/rootex') },

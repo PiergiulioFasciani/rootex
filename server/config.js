@@ -33,6 +33,10 @@ export const config = {
 
   maxUploadMb: Number(env.MAX_UPLOAD_MB || 50),
 
+  // Automatic backups (database + every project's files and history). Put this on another
+  // disk if you can: a backup on the same disk doesn't survive the disk failing.
+  backupDir: path.resolve(env.BACKUP_DIR || path.join(env.DATA_DIR || './data', 'backups')),
+
   // Desktop app: install missing LaTeX packages with tlmgr while compiling (only where the
   // TeX installation belongs to the person running RooTeX).
   texAutoInstall: env.TEX_AUTO_INSTALL === 'true',

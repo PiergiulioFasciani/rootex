@@ -340,3 +340,31 @@ export function startHeartbeat(wss) {
   });
   wss.on('close', () => clearInterval(interval));
 }
+
+// ------------------------------------------------------------------ positions that follow edits
+
+/** A comment-style anchor ({ start, end } as Yjs relative positions) for [from, to) of a file. */
+export function anchorFor(projectId, filePath, from, to) {
+  const room = getRoom(projectId, filePath);
+  const len = room.text.length;
+  const a = Math.max(0, Math.min(from, len));
+  const b = Math.max(a, Math.min(to, len));
+  const anchor = {
+    start: Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(room.text, a, 0)),
+    end: Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(room.text, b, -1)),
+  };
+  if (room.conns.size === 0) scheduleIdleClose(room);
+  return anchor;
+}
+
+/** Where an anchor is now: { from, to } in the file's text, or null if its text is gone. */
+export function rangeOf(projectId, filePath, anchor) {
+  const room = getRoom(projectId, filePath);
+  const abs = (j) => {
+    try { return Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(j), room.doc)?.index ?? null; } catch { return null; }
+  };
+  const from = abs(anchor?.start);
+  const to = abs(anchor?.end);
+  if (room.conns.size === 0) scheduleIdleClose(room);
+  return from === null || to === null ? null : { from, to: Math.max(from, to) };
+}

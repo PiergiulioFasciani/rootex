@@ -1022,3 +1022,12 @@ details summary { cursor: pointer; margin: 12px; color: var(--text-muted); font-
 .desk-share { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg-subtle); }
 .desk-share.on { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); }
 .desk-share code { display: inline-block; margin-top: 4px; font-size: 13px; user-select: all; }
+
+/* administration: backups */
+label.check { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 400; }
+label.check input { margin-top: 3px; width: auto; flex: none; }
+.warn-note { display: flex; gap: 6px; align-items: flex-start; background: color-mix(in srgb, #d89b00 12%, transparent); border: 1px solid color-mix(in srgb, #d89b00 40%, transparent); border-radius: 8px; padding: 8px 10px; }
+.backup-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.backup-table th { text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.backup-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.backup-table .row { gap: 6px; flex-wrap: nowrap; }

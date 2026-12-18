@@ -69,6 +69,18 @@ downloads in the background and installs when you restart. On macOS and with the
 RooTeX tells you and links to the download. Before a new version first runs, a copy of the
 database is kept in `data/backups`.
 
+## Backups
+
+RooTeX backs up all your projects once a day, with their comments and history, into
+`data/backups` in its folder. To go back to one, use **Help → Restore from a backup…** and pick
+a date; what was there is kept aside in `data/before-restore-…`, so nothing is lost. **Help →
+Back up now** opens the list, where you can also download a backup as a `.zip`. Those backups
+are on the same computer, so copy one to another drive or cloud folder now and then.
+
+To move to another computer or a RooTeX server, use your name → **Download all my projects**,
+or a project's menu → **Download for another RooTeX** to keep its comments and history, then
+**Import** it there.
+
 ## Where things are
 
 | | Windows | macOS | Linux |

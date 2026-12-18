@@ -103,13 +103,47 @@ but text is sent to languagetool.org and the free tier is rate-limited.)
 
 ## 6. Backups and updates
 
-**Backups.** Everything is in the `data` folder. Stop RooTeX and copy the folder, or, while it
-runs:
+**Backups.** RooTeX backs itself up once a day, while it runs: the database and every
+project's files, comments and history go into `data/backups/<date>/`. Files that didn't change
+are hard-linked to the previous backup, so each backup only takes the space of what changed.
+It keeps every backup of the last week, then one a week for a month, then one a month for
+half a year. **Server administration → Backups** lists them, makes one now, switches the daily
+backup off, and downloads any backup as a `.zip`.
+
+Backups on the same disk as the data protect you from mistakes, not from the disk dying. Point
+`BACKUP_DIR` at another disk, or download a backup now and then:
 
 ```bash
-sqlite3 data/rootex.db ".backup data-backup.db"   # the database
-rsync -a data/projects/ backup/projects/          # the project files
+BACKUP_DIR=/mnt/other-disk/rootex-backups npm start
 ```
+
+With Docker, add a second volume and set the variable:
+
+```yaml
+    volumes:
+      - ./data:/data
+      - /mnt/other-disk/rootex-backups:/backups
+    environment:
+      BACKUP_DIR: /backups
+```
+
+**Restoring.** Stop RooTeX, then:
+
+```bash
+npm run restore                          # lists the backups
+npm run restore -- 2026-12-18_031500     # restores one (a name, a folder or a downloaded .zip)
+npm start
+```
+
+With Docker: `docker compose stop`, then `docker compose run --rm rootex npm run restore -- <name>`,
+then `docker compose start`. What was there before is moved aside to `data/before-restore-<date>/`,
+not deleted, so a restore can be undone.
+
+**Moving projects.** Everyone can download all their projects at once (their name →
+**Download all my projects**). To move one project to another RooTeX server with its comments
+and history, use the project's menu → **Download for another RooTeX**, then **Import** the
+`.rootex.zip` on the other server. Comments stay on the text they were about; people are matched
+by email address.
 
 Project files are plain `.tex`, `.bib` and image files under `data/projects/<id>/files/`, so you
 can always get your work out even without RooTeX.
