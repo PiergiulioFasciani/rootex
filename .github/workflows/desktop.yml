@@ -54,7 +54,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then publish=always; else publish=never; fi
           npx electron-builder ${{ matrix.args }} --publish "$publish"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rootex-${{ matrix.os }}
           path: |
